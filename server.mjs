@@ -295,19 +295,19 @@ function renderHomePage() {
   <style>
     :root {
       color-scheme: dark;
-      --bg: #080808;
-      --surface: #101010;
-      --surface-2: #161616;
-      --surface-3: #1f1f1f;
-      --ink: #f3f1ec;
-      --muted: #9e9a91;
-      --line: #2b2a27;
-      --line-strong: #44413b;
-      --accent: #7c3aed;
-      --accent-dark: #6d28d9;
-      --amber: #e6b35c;
-      --danger: #ff7267;
-      --ok: #69d69d;
+      --bg: #121016;
+      --surface: #191720;
+      --surface-2: #201d29;
+      --surface-3: #272331;
+      --ink: #f0edf7;
+      --muted: #a9a1b7;
+      --line: rgba(255, 255, 255, 0.08);
+      --line-strong: rgba(255, 255, 255, 0.15);
+      --accent: #8b5cf6;
+      --accent-dark: #7c3aed;
+      --amber: #f0c36a;
+      --danger: #e96f86;
+      --ok: #78d99a;
     }
     * { box-sizing: border-box; }
     html { background: var(--bg); }
@@ -316,6 +316,7 @@ function renderHomePage() {
       background: var(--bg);
       color: var(--ink);
       font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 14px;
       letter-spacing: 0;
     }
     button, input, select, textarea { font: inherit; }
@@ -323,9 +324,8 @@ function renderHomePage() {
     .app {
       min-height: 100vh;
       display: grid;
-      grid-template-columns: 190px minmax(0, 1fr) minmax(330px, 420px);
-      gap: 1px;
-      background: var(--line);
+      grid-template-columns: 188px minmax(0, 1fr) minmax(320px, 390px);
+      background: var(--bg);
     }
     .rail,
     .content,
@@ -339,14 +339,16 @@ function renderHomePage() {
       height: 100vh;
       display: grid;
       grid-template-rows: auto auto 1fr auto;
-      gap: 18px;
-      padding: 18px;
+      gap: 16px;
+      padding: 18px 16px;
+      border-right: 1px solid var(--line);
       overflow: auto;
     }
     .brand h1 {
       margin: 0;
-      font-size: 22px;
-      line-height: 1.05;
+      font-size: 20px;
+      font-weight: 600;
+      line-height: 1.12;
       letter-spacing: 0;
     }
     .brand p {
@@ -365,7 +367,7 @@ function renderHomePage() {
     .ghost-button {
       min-height: 40px;
       border-radius: 8px;
-      font-weight: 600;
+      font-weight: 500;
       cursor: pointer;
     }
     .tab-button {
@@ -377,9 +379,9 @@ function renderHomePage() {
       text-align: left;
     }
     .tab-button[aria-selected="true"] {
-      border-color: var(--line-strong);
+      border-color: rgba(139, 92, 246, 0.32);
       background: var(--surface-2);
-      color: var(--ink);
+      color: #e7ddff;
     }
     .keys {
       display: grid;
@@ -392,6 +394,7 @@ function renderHomePage() {
     .panel h2 {
       margin: 0;
       font-size: 16px;
+      font-weight: 600;
       letter-spacing: 0;
     }
     .key-row {
@@ -407,7 +410,7 @@ function renderHomePage() {
       min-width: 0;
       color: var(--ink);
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 500;
     }
     .key-name code {
       display: block;
@@ -423,7 +426,7 @@ function renderHomePage() {
       gap: 6px;
       color: var(--muted);
       font-size: 12px;
-      font-weight: 600;
+      font-weight: 500;
     }
     .state::before {
       content: "";
@@ -457,7 +460,7 @@ function renderHomePage() {
       background: var(--surface-2);
     }
     .content {
-      padding: 22px;
+      padding: 20px;
       overflow: auto;
     }
     .tab-panel {
@@ -485,7 +488,7 @@ function renderHomePage() {
       border: 1px solid var(--line);
       border-radius: 8px;
       background: var(--surface);
-      padding: 18px;
+      padding: 16px;
     }
     .panel.subtle {
       background: var(--surface-2);
@@ -501,7 +504,7 @@ function renderHomePage() {
       margin: 6px 0 0;
       color: var(--muted);
       font-size: 13px;
-      line-height: 1.45;
+      line-height: 1.5;
     }
     form {
       display: grid;
@@ -524,7 +527,7 @@ function renderHomePage() {
       gap: 7px;
       color: var(--muted);
       font-size: 12px;
-      font-weight: 600;
+      font-weight: 500;
     }
     input,
     select,
@@ -533,14 +536,14 @@ function renderHomePage() {
       min-width: 0;
       border: 1px solid var(--line-strong);
       border-radius: 8px;
-      background: #0b0b0b;
+      background: #15121c;
       color: var(--ink);
       padding: 11px 12px;
       letter-spacing: 0;
     }
     input::placeholder,
     textarea::placeholder {
-      color: #777168;
+      color: #82788f;
       opacity: 1;
     }
     textarea {
@@ -593,7 +596,7 @@ function renderHomePage() {
       height: 24px;
       border: 1px solid var(--line-strong);
       border-radius: 999px;
-      background: #0b0b0b;
+      background: #15121c;
       padding: 2px;
       transition: background 160ms ease, border-color 160ms ease;
     }
@@ -603,7 +606,7 @@ function renderHomePage() {
       width: 18px;
       height: 18px;
       border-radius: 999px;
-      background: #f3f1ec;
+      background: #f7f3ff;
       transition: transform 160ms ease;
     }
     .toggle-row input:checked + .switch {
@@ -636,11 +639,11 @@ function renderHomePage() {
     }
     .notice {
       margin-bottom: 14px;
-      border: 1px solid rgba(230, 179, 92, 0.38);
+      border: 1px solid rgba(240, 195, 106, 0.24);
       border-radius: 8px;
       padding: 11px 12px;
-      color: #f0c779;
-      background: rgba(230, 179, 92, 0.08);
+      color: #f1cf86;
+      background: rgba(240, 195, 106, 0.08);
       font-size: 13px;
       line-height: 1.45;
     }
@@ -652,6 +655,7 @@ function renderHomePage() {
       grid-template-rows: auto auto 1fr;
       gap: 14px;
       padding: 18px;
+      border-left: 1px solid var(--line);
       overflow: auto;
     }
     .result-head {
@@ -678,15 +682,15 @@ function renderHomePage() {
       color: #fff;
       text-decoration: none;
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 500;
     }
     pre {
-      min-height: 420px;
+      min-height: 390px;
       margin: 0;
       border: 1px solid var(--line);
       border-radius: 8px;
-      background: #060606;
-      color: #d8d3ca;
+      background: #15121c;
+      color: #ded8ea;
       padding: 14px;
       overflow: auto;
       font-family: Consolas, "SFMono-Regular", monospace;
@@ -706,6 +710,8 @@ function renderHomePage() {
         position: static;
         grid-column: 1 / -1;
         height: auto;
+        border-left: 0;
+        border-top: 1px solid var(--line);
       }
       pre {
         min-height: 260px;
@@ -719,6 +725,8 @@ function renderHomePage() {
         position: static;
         height: auto;
         grid-template-rows: auto auto auto auto;
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
       }
       .nav {
         grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -783,7 +791,7 @@ function renderHomePage() {
             <div class="panel-head">
               <div>
                 <h2>Checkout</h2>
-                <p class="hint">Create and open checkout.</p>
+                <p class="hint">Create a checkout link.</p>
               </div>
             </div>
             <form data-json action="/api/payments/create-link">
@@ -835,7 +843,7 @@ function renderHomePage() {
                 <p class="hint">Some accounts return 509.</p>
               </div>
             </div>
-            <div class="notice">Use Checkout when classic checkout fails.</div>
+            <div class="notice">Try this if classic checkout fails.</div>
             <form method="post" action="/checkout">
               <div class="grid">
                 <label>API key set
@@ -1111,15 +1119,16 @@ function renderClassicCheckoutPage(checkout, platformOrderId) {
   <style>
     :root {
       color-scheme: dark;
-      --bg: #080808;
-      --surface: #101010;
-      --ink: #f3f1ec;
-      --muted: #9e9a91;
-      --line: #2b2a27;
-      --line-strong: #44413b;
-      --accent: #7c3aed;
+      --bg: #121016;
+      --surface: #191720;
+      --surface-2: #201d29;
+      --ink: #f0edf7;
+      --muted: #a9a1b7;
+      --line: rgba(255, 255, 255, 0.08);
+      --line-strong: rgba(255, 255, 255, 0.15);
+      --accent: #8b5cf6;
       --accent-dark: #6d28d9;
-      --amber: #e6b35c;
+      --amber: #f0c36a;
     }
     * { box-sizing: border-box; }
     body {
@@ -1138,7 +1147,7 @@ function renderClassicCheckoutPage(checkout, platformOrderId) {
       border: 1px solid var(--line);
       border-radius: 8px;
       background: var(--surface);
-      padding: 22px;
+      padding: 20px;
     }
     h1 {
       margin: 0;
@@ -1152,10 +1161,10 @@ function renderClassicCheckoutPage(checkout, platformOrderId) {
     }
     .notice {
       margin: 18px 0;
-      border: 1px solid rgba(230, 179, 92, 0.38);
+      border: 1px solid rgba(240, 195, 106, 0.24);
       padding: 10px 12px;
-      background: rgba(230, 179, 92, 0.08);
-      color: #f0c779;
+      background: rgba(240, 195, 106, 0.08);
+      color: #f1cf86;
       border-radius: 6px;
       font-size: 13px;
       line-height: 1.45;
@@ -1167,12 +1176,12 @@ function renderClassicCheckoutPage(checkout, platformOrderId) {
       padding: 12px;
       border: 1px solid var(--line);
       border-radius: 8px;
-      background: #0b0b0b;
+      background: var(--surface-2);
       font-size: 13px;
     }
     code {
       overflow-wrap: anywhere;
-      color: #d8d3ca;
+      color: #ded8ea;
     }
     .actions {
       display: flex;
@@ -1186,7 +1195,7 @@ function renderClassicCheckoutPage(checkout, platformOrderId) {
       align-items: center;
       border-radius: 6px;
       padding: 0 14px;
-      font-weight: 600;
+      font-weight: 500;
       text-decoration: none;
       font-size: 14px;
     }
@@ -1202,7 +1211,7 @@ function renderClassicCheckoutPage(checkout, platformOrderId) {
       color: var(--ink);
       background: transparent;
     }
-    a:hover { background: #1f1f1f; }
+    a:hover { background: var(--surface-2); }
   </style>
 </head>
 <body>
@@ -1236,13 +1245,14 @@ function renderCheckoutExpiredPage() {
   <style>
     :root {
       color-scheme: dark;
-      --bg: #080808;
-      --surface: #101010;
-      --ink: #f3f1ec;
-      --muted: #9e9a91;
-      --line: #2b2a27;
-      --line-strong: #44413b;
-      --accent: #7c3aed;
+      --bg: #121016;
+      --surface: #191720;
+      --surface-2: #201d29;
+      --ink: #f0edf7;
+      --muted: #a9a1b7;
+      --line: rgba(255, 255, 255, 0.08);
+      --line-strong: rgba(255, 255, 255, 0.15);
+      --accent: #8b5cf6;
     }
     * { box-sizing: border-box; }
     body {
@@ -1261,11 +1271,12 @@ function renderCheckoutExpiredPage() {
       border: 1px solid var(--line);
       border-radius: 8px;
       background: var(--surface);
-      padding: 22px;
+      padding: 20px;
     }
     h1 {
       margin: 0;
       font-size: 22px;
+      font-weight: 600;
       letter-spacing: 0;
     }
     p {
@@ -1282,9 +1293,9 @@ function renderCheckoutExpiredPage() {
       padding: 0 14px;
       color: var(--ink);
       text-decoration: none;
-      font-weight: 600;
+      font-weight: 500;
     }
-    a:hover { background: #1f1f1f; }
+    a:hover { background: var(--surface-2); }
   </style>
 </head>
 <body>
