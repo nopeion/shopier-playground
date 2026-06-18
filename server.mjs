@@ -521,6 +521,12 @@ function renderHomePage() {
     .grid-3 {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
+    .credential-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(150px, 190px);
+      gap: 12px;
+      align-items: end;
+    }
     label,
     .check-row {
       display: grid;
@@ -582,6 +588,13 @@ function renderHomePage() {
       color: var(--ink);
       font-size: 13px;
       font-weight: 500;
+    }
+    .credential-row .toggle-row {
+      min-height: 42px;
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      background: #15121c;
+      padding: 0 12px;
     }
     .toggle-row input {
       position: absolute;
@@ -742,7 +755,8 @@ function renderHomePage() {
       .split,
       .split.equal,
       .grid,
-      .grid-3 {
+      .grid-3,
+      .credential-row {
         grid-template-columns: 1fr;
       }
     }
@@ -771,10 +785,10 @@ function renderHomePage() {
       </nav>
       <section class="keys" aria-label="Setup">
         <h2>Setup</h2>
-        ${envRow('PAT', 'SHOPIER_PAT')}
+        ${envRow('Payment key', 'SHOPIER_PAT')}
         ${envRow('Image', 'SHOPIER_PLAYGROUND_IMAGE_URL', Boolean(defaultImageUrl))}
         ${envRow('Classic key', 'SHOPIER_API_KEY')}
-        ${envRow('Webhook', 'SHOPIER_WEBHOOK_TOKEN')}
+        ${envRow('Webhook token', 'SHOPIER_WEBHOOK_TOKEN')}
         ${envRow('OSB', 'SHOPIER_OSB_USERNAME')}
         ${envRow('Shop slug', 'SHOPIER_SHOP_SLUG')}
       </section>
@@ -795,10 +809,17 @@ function renderHomePage() {
               </div>
             </div>
             <form data-json action="/api/payments/create-link">
-              <div class="grid-3">
-                <label>PAT set
-                  <input name="credentialName" placeholder="default, primary, secondary">
+              <div class="credential-row">
+                <label>Key name
+                  <input name="credentialName" placeholder="default">
                 </label>
+                <label class="toggle-row">
+                  <span>Fast pay</span>
+                  <input type="checkbox" name="fastPay" checked>
+                  <span class="switch" aria-hidden="true"></span>
+                </label>
+              </div>
+              <div class="grid">
                 <label>Amount
                   <input name="amount" type="number" min="1" step="0.01" value="10" required>
                 </label>
@@ -827,11 +848,6 @@ function renderHomePage() {
               <label>Note
                 <input name="customNote" placeholder="Optional">
               </label>
-              <label class="toggle-row">
-                <span>Fast pay</span>
-                <input type="checkbox" name="fastPay" checked>
-                <span class="switch" aria-hidden="true"></span>
-              </label>
               <button class="primary-button" type="submit">Create checkout</button>
             </form>
           </section>
@@ -846,8 +862,8 @@ function renderHomePage() {
             <div class="notice">Try this if classic checkout fails.</div>
             <form method="post" action="/checkout">
               <div class="grid">
-                <label>API key set
-                  <input name="credentialName" placeholder="default, primary, secondary">
+                <label>Classic key
+                  <input name="credentialName" placeholder="default">
                 </label>
                 <label>Amount
                   <input name="amount" type="number" min="1" step="0.01" value="10">
@@ -897,8 +913,8 @@ function renderHomePage() {
             </div>
             <form data-json action="/api/orders/list">
               <div class="grid-3">
-                <label>PAT set
-                  <input name="credentialName" placeholder="default, primary, secondary">
+                <label>Key name
+                  <input name="credentialName" placeholder="default">
                 </label>
                 <label>Limit
                   <input name="limit" type="number" min="1" max="50" value="10">
@@ -945,8 +961,8 @@ function renderHomePage() {
                 </div>
               </div>
               <form data-json action="/api/orders/get">
-                <label>PAT set
-                  <input name="credentialName" placeholder="default, primary, secondary">
+                <label>Key name
+                  <input name="credentialName" placeholder="default">
                 </label>
                 <label>Order id
                   <input name="orderId" required>
@@ -963,8 +979,8 @@ function renderHomePage() {
                 </div>
               </div>
               <form data-json action="/api/refunds/create">
-                <label>PAT set
-                  <input name="credentialName" placeholder="default, primary, secondary">
+                <label>Key name
+                  <input name="credentialName" placeholder="default">
                 </label>
                 <label>Order id
                   <input name="orderId" required>
@@ -987,13 +1003,14 @@ function renderHomePage() {
           <div class="panel-head">
             <div>
               <h2>Webhook</h2>
-              <p class="hint">Verify signature.</p>
+              <p class="hint">Paste a Shopier request to verify it.</p>
             </div>
           </div>
+          <div class="notice">Use the token from your Shopier app webhook settings. Then paste the request signature and body here.</div>
           <form data-json action="/api/webhooks/verify">
             <div class="grid">
               <label>Webhook token
-                <input name="webhookToken" placeholder="saved token">
+                <input name="webhookToken" placeholder="optional if saved">
               </label>
               <label>Event
                 <select name="event">
@@ -1009,7 +1026,7 @@ function renderHomePage() {
             </div>
             <div class="grid">
               <label>Signature
-                <input name="signature" required>
+                <input name="signature" placeholder="signature header" required>
               </label>
               <label>Webhook id
                 <input name="webhookId" placeholder="Optional">
@@ -1033,8 +1050,8 @@ function renderHomePage() {
           </div>
           <form data-json action="/api/osb/verify">
             <div class="grid">
-              <label>OSB set
-                <input name="credentialName" placeholder="default, primary, secondary">
+              <label>OSB key
+                <input name="credentialName" placeholder="default">
               </label>
               <label>Hash
                 <input name="hash" required>
@@ -1053,13 +1070,12 @@ function renderHomePage() {
       <div class="result-head">
         <div>
           <h2>Result</h2>
-          <p class="hint">Ready.</p>
         </div>
       </div>
       <div class="result-actions" id="resultActions">
         <a class="result-link" id="resultLink" href="#" rel="noreferrer">Open checkout</a>
       </div>
-      <pre id="result">Ready.</pre>
+      <pre id="result">No result yet.</pre>
     </aside>
   </div>
   <script>
@@ -1475,7 +1491,7 @@ function envRow(label, name, ready = Boolean(process.env[name])) {
   const enabled = Boolean(ready);
   return `<div class="key-row">
     <span class="key-name">${escapeHtml(label)}<code>${escapeHtml(name)}</code></span>
-    <span class="state ${enabled ? 'ready' : ''}">${enabled ? 'Ready' : 'Missing'}</span>
+    <span class="state ${enabled ? 'ready' : ''}">${enabled ? 'Set' : 'Missing'}</span>
   </div>`;
 }
 
