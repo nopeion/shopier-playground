@@ -1,0 +1,17 @@
+{
+  "name": "shopier-checkout-playground",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local checkout playground for @nopeion/shopier",
+  "scripts": {
+    "start": "node server.mjs",
+    "check": "node --check server.mjs"
+  },
+  "dependencies": {
+    "@nopeion/shopier": "file:.."
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  }
+}
