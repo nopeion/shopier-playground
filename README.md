@@ -48,7 +48,7 @@ SHOPIER_OSB_SECONDARY_USERNAME=...
 SHOPIER_OSB_SECONDARY_PASSWORD=...
 ```
 
-Use `primary`, `secondary`, or another configured name in the playground credential fields.
+Configured names appear as credential dropdowns in the playground.
 
 ## What It Tests
 

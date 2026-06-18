@@ -521,12 +521,6 @@ function renderHomePage() {
     .grid-3 {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
-    .credential-row {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(150px, 190px);
-      gap: 12px;
-      align-items: end;
-    }
     label,
     .check-row {
       display: grid;
@@ -588,13 +582,6 @@ function renderHomePage() {
       color: var(--ink);
       font-size: 13px;
       font-weight: 500;
-    }
-    .credential-row .toggle-row {
-      min-height: 42px;
-      border: 1px solid var(--line-strong);
-      border-radius: 8px;
-      background: #15121c;
-      padding: 0 12px;
     }
     .toggle-row input {
       position: absolute;
@@ -755,8 +742,7 @@ function renderHomePage() {
       .split,
       .split.equal,
       .grid,
-      .grid-3,
-      .credential-row {
+      .grid-3 {
         grid-template-columns: 1fr;
       }
     }
@@ -809,16 +795,7 @@ function renderHomePage() {
               </div>
             </div>
             <form data-json action="/api/payments/create-link">
-              <div class="credential-row">
-                <label>Key name
-                  <input name="credentialName" placeholder="default">
-                </label>
-                <label class="toggle-row">
-                  <span>Fast pay</span>
-                  <input type="checkbox" name="fastPay" checked>
-                  <span class="switch" aria-hidden="true"></span>
-                </label>
-              </div>
+              ${renderCredentialSelect('pat', 'Payment key')}
               <div class="grid">
                 <label>Amount
                   <input name="amount" type="number" min="1" step="0.01" value="10" required>
@@ -848,6 +825,11 @@ function renderHomePage() {
               <label>Note
                 <input name="customNote" placeholder="Optional">
               </label>
+              <label class="toggle-row">
+                <span>Fast pay</span>
+                <input type="checkbox" name="fastPay" checked>
+                <span class="switch" aria-hidden="true"></span>
+              </label>
               <button class="primary-button" type="submit">Create checkout</button>
             </form>
           </section>
@@ -862,9 +844,7 @@ function renderHomePage() {
             <div class="notice">Try this if classic checkout fails.</div>
             <form method="post" action="/checkout">
               <div class="grid">
-                <label>Classic key
-                  <input name="credentialName" placeholder="default">
-                </label>
+                ${renderCredentialSelect('checkout', 'Classic key')}
                 <label>Amount
                   <input name="amount" type="number" min="1" step="0.01" value="10">
                 </label>
@@ -913,9 +893,7 @@ function renderHomePage() {
             </div>
             <form data-json action="/api/orders/list">
               <div class="grid-3">
-                <label>Key name
-                  <input name="credentialName" placeholder="default">
-                </label>
+                ${renderCredentialSelect('pat', 'Payment key')}
                 <label>Limit
                   <input name="limit" type="number" min="1" max="50" value="10">
                 </label>
@@ -961,9 +939,7 @@ function renderHomePage() {
                 </div>
               </div>
               <form data-json action="/api/orders/get">
-                <label>Key name
-                  <input name="credentialName" placeholder="default">
-                </label>
+                ${renderCredentialSelect('pat', 'Payment key')}
                 <label>Order id
                   <input name="orderId" required>
                 </label>
@@ -979,9 +955,7 @@ function renderHomePage() {
                 </div>
               </div>
               <form data-json action="/api/refunds/create">
-                <label>Key name
-                  <input name="credentialName" placeholder="default">
-                </label>
+                ${renderCredentialSelect('pat', 'Payment key')}
                 <label>Order id
                   <input name="orderId" required>
                 </label>
@@ -1050,9 +1024,7 @@ function renderHomePage() {
           </div>
           <form data-json action="/api/osb/verify">
             <div class="grid">
-              <label>OSB key
-                <input name="credentialName" placeholder="default">
-              </label>
+              ${renderCredentialSelect('osb', 'OSB key')}
               <label>Hash
                 <input name="hash" required>
               </label>
@@ -1485,6 +1457,177 @@ function numberOrUndefined(value) {
 
 function enumOrUndefined(value) {
   return optionalString(value);
+}
+
+function renderCredentialSelect(type, label) {
+  const choices = credentialChoices(type);
+
+  if (!choices.hasNamed) {
+    return '';
+  }
+
+  const options = choices.options.map((option) => {
+    const selected = option.selected ? ' selected' : '';
+    return `<option value="${escapeHtml(option.value)}"${selected}>${escapeHtml(option.label)}</option>`;
+  }).join('');
+
+  return `<label>${escapeHtml(label)}
+    <select name="credentialName">${options}</select>
+  </label>`;
+}
+
+function credentialChoices(type) {
+  const named = namedCredentialValues(type);
+  const options = [];
+
+  if (hasDefaultCredential(type)) {
+    options.push({ value: '', label: 'Default' });
+  }
+
+  for (const value of named) {
+    options.push({
+      value,
+      label: titleCredentialName(value),
+      selected: options.length === 0,
+    });
+  }
+
+  return {
+    hasNamed: named.length > 0,
+    options,
+  };
+}
+
+function namedCredentialValues(type) {
+  if (type === 'pat') {
+    return namedPatCredentialValues();
+  }
+
+  if (type === 'checkout') {
+    return namedPairCredentialValues([
+      [/^SHOPIER_CHECKOUT_(.+)_API_KEY$/, 'key'],
+      [/^SHOPIER_(?!CHECKOUT_)(.+)_API_KEY$/, 'key'],
+      [/^SHOPIER_CHECKOUT_(.+)_API_SECRET$/, 'secret'],
+      [/^SHOPIER_(?!CHECKOUT_)(.+)_API_SECRET$/, 'secret'],
+    ], ['key', 'secret']);
+  }
+
+  if (type === 'osb') {
+    return namedPairCredentialValues([
+      [/^SHOPIER_OSB_(.+)_USERNAME$/, 'username'],
+      [/^SHOPIER_OSB_(.+)_PASSWORD$/, 'password'],
+    ], ['username', 'password']);
+  }
+
+  return [];
+}
+
+function namedPatCredentialValues() {
+  const names = new Set();
+
+  for (const [envName, value] of Object.entries(process.env)) {
+    if (!optionalString(value)) {
+      continue;
+    }
+
+    for (const pattern of [
+      /^SHOPIER_PAT_(.+)$/,
+      /^SHOPIER_(.+)_PAT$/,
+      /^SHOPIER_(.+)_PERSONAL_ACCESS_TOKEN$/,
+    ]) {
+      const match = envName.match(pattern);
+
+      if (match) {
+        names.add(credentialValueFromEnvName(match[1]));
+      }
+    }
+  }
+
+  return sortCredentialValues(names);
+}
+
+function namedPairCredentialValues(patterns, requiredFields) {
+  const fieldsByName = new Map();
+
+  for (const [envName, value] of Object.entries(process.env)) {
+    if (!optionalString(value)) {
+      continue;
+    }
+
+    for (const [pattern, field] of patterns) {
+      const match = envName.match(pattern);
+
+      if (!match) {
+        continue;
+      }
+
+      const name = credentialValueFromEnvName(match[1]);
+      const fields = fieldsByName.get(name) ?? new Set();
+      fields.add(field);
+      fieldsByName.set(name, fields);
+    }
+  }
+
+  const names = new Set();
+
+  for (const [name, fields] of fieldsByName.entries()) {
+    if (requiredFields.every((field) => fields.has(field))) {
+      names.add(name);
+    }
+  }
+
+  return sortCredentialValues(names);
+}
+
+function hasDefaultCredential(type) {
+  if (type === 'pat') {
+    return Boolean(
+      optionalString(process.env.SHOPIER_PAT) ||
+      optionalString(process.env.SHOPIER_PERSONAL_ACCESS_TOKEN) ||
+      optionalString(process.env.SHOPIER_ACCESS_TOKEN)
+    );
+  }
+
+  if (type === 'checkout') {
+    return Boolean(optionalString(process.env.SHOPIER_API_KEY) && optionalString(process.env.SHOPIER_API_SECRET));
+  }
+
+  if (type === 'osb') {
+    return Boolean(optionalString(process.env.SHOPIER_OSB_USERNAME) && optionalString(process.env.SHOPIER_OSB_PASSWORD));
+  }
+
+  return false;
+}
+
+function sortCredentialValues(names) {
+  return Array.from(names).sort((left, right) => {
+    const rankDiff = credentialRank(left) - credentialRank(right);
+    return rankDiff || left.localeCompare(right);
+  });
+}
+
+function credentialRank(value) {
+  if (value === 'primary') {
+    return 0;
+  }
+
+  if (value === 'secondary') {
+    return 1;
+  }
+
+  return 2;
+}
+
+function credentialValueFromEnvName(value) {
+  return value.toLowerCase().replace(/_+/g, '-');
+}
+
+function titleCredentialName(value) {
+  return value
+    .split(/[-_]+/g)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
 }
 
 function envRow(label, name, ready = Boolean(process.env[name])) {
