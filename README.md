@@ -65,3 +65,4 @@ Use `primary`, `secondary`, or another configured name in the playground credent
 - Do not commit `.env`.
 - REST actions call the real Shopier API when valid PAT credentials are present.
 - Modern payment links create real Shopier products. Store the returned `productId` with your local order id and delete/disable temporary products after payment if that matches your business flow.
+- Classic checkout now opens a local confirmation page before posting to Shopier, so 509 responses do not look like the primary path.
