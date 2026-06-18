@@ -53,7 +53,7 @@ Use `primary`, `secondary`, or another configured name in the playground credent
 ## What It Tests
 
 - legacy checkout form creation and callback verification,
-- modern PAT payment link creation through Shopier products,
+- modern PAT checkout creation through Shopier products,
 - PAT REST order list/get calls,
 - refund creation,
 - webhook HMAC verification and event parsing,
@@ -65,5 +65,5 @@ Use `primary`, `secondary`, or another configured name in the playground credent
 - Build the parent package before installing or reinstalling this playground.
 - Do not commit `.env`.
 - REST actions call the real Shopier API when valid PAT credentials are present.
-- Modern payment links create real Shopier products. Use a public product image URL; sample or localhost URLs are rejected before the API call.
+- Modern checkout creates a real Shopier product, then opens checkout with fast pay. Use a public product image URL; sample or localhost URLs are rejected before the API call.
 - Classic checkout now opens a local confirmation page before posting to Shopier, so 509 responses do not look like the primary path.

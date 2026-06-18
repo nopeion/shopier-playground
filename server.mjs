@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { randomUUID } from 'node:crypto';
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
@@ -16,6 +17,8 @@ import {
 loadEnvFile();
 
 const port = Number(process.env.PORT || 3000);
+const checkoutPageTtlMs = 10 * 60 * 1000;
+const checkoutPages = new Map();
 
 const server = createServer(async (req, res) => {
   try {
@@ -34,6 +37,11 @@ const server = createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/favicon.ico') {
       res.writeHead(204);
       res.end();
+      return;
+    }
+
+    if (req.method === 'GET' && url.pathname.startsWith('/payments/checkout/')) {
+      sendStoredCheckoutPage(res, url.pathname.slice('/payments/checkout/'.length));
       return;
     }
 
@@ -69,19 +77,22 @@ const server = createServer(async (req, res) => {
       await handleJsonAction(res, async () => {
         const body = await readFormBody(req);
         const imageUrl = resolvePaymentImageUrl(optionalString(body.imageUrl));
+        const directCheckout = body.directCheckout === 'on' || body.fastPay === 'on';
         const flow = new ShopierPaymentFlow({
           client: createApiClient(body),
           shopSlug: optionalString(body.shopSlug) ?? process.env.SHOPIER_SHOP_SLUG,
         });
-        return flow.createPaymentLink({
+        const payment = await flow.createPaymentLink({
           title: requiredString(body.title, 'title'),
           amount: requiredString(body.amount, 'amount'),
           currency: enumOrUndefined(body.currency) ?? 'TRY',
           imageUrl,
           customNote: optionalString(body.customNote),
           orderId: optionalString(body.orderId),
-          fastPay: body.fastPay === 'on',
+          fastPay: directCheckout,
         });
+
+        return buildPaymentResponse(payment);
       });
       return;
     }
@@ -216,6 +227,57 @@ async function handleJsonAction(res, action) {
       error: typeof apiMessage === 'string' ? apiMessage : error instanceof Error ? error.message : 'Unknown error',
       details,
     }, 400);
+  }
+}
+
+function buildPaymentResponse(payment) {
+  const { checkoutHtml, fastPayHtml, paymentUrl, ...rest } = payment;
+  const html = checkoutHtml ?? fastPayHtml;
+  const response = {
+    ...rest,
+    productUrl: paymentUrl,
+    paymentUrl,
+  };
+
+  if (!html) {
+    return response;
+  }
+
+  return {
+    ...response,
+    checkoutUrl: storeCheckoutPage(html),
+  };
+}
+
+function storeCheckoutPage(html) {
+  cleanupCheckoutPages();
+  const id = randomUUID();
+  checkoutPages.set(id, {
+    html,
+    expiresAt: Date.now() + checkoutPageTtlMs,
+  });
+  return `/payments/checkout/${id}`;
+}
+
+function sendStoredCheckoutPage(res, id) {
+  cleanupCheckoutPages();
+  const stored = checkoutPages.get(id);
+
+  if (!stored) {
+    sendHtml(res, renderCheckoutExpiredPage(), 410);
+    return;
+  }
+
+  sendHtml(res, stored.html);
+}
+
+function cleanupCheckoutPages() {
+  const now = Date.now();
+
+  for (const [id, page] of checkoutPages.entries()) {
+    if (page.expiresAt <= now) {
+      checkoutPages.delete(id);
+    }
   }
 }
 
@@ -663,7 +725,7 @@ function renderHomePage() {
         ${envRow('Classic key', 'SHOPIER_API_KEY')}
         ${envRow('Webhook', 'SHOPIER_WEBHOOK_TOKEN')}
         ${envRow('OSB', 'SHOPIER_OSB_USERNAME')}
-        ${envRow('Fast pay', 'SHOPIER_SHOP_SLUG')}
+        ${envRow('Shop slug', 'SHOPIER_SHOP_SLUG')}
       </section>
       <div class="rail-actions">
         <a class="top-link" href="/health">Health</a>
@@ -677,11 +739,12 @@ function renderHomePage() {
           <section class="panel">
             <div class="panel-head">
               <div>
-                <h2>Payment Link</h2>
-                <p class="hint">Create a checkout URL.</p>
+                <h2>Checkout</h2>
+                <p class="hint">Create and open checkout.</p>
               </div>
             </div>
             <form data-json action="/api/payments/create-link">
+              <input type="hidden" name="directCheckout" value="on">
               <div class="grid-3">
                 <label>PAT set
                   <input name="credentialName" placeholder="default, primary, secondary">
@@ -705,7 +768,7 @@ function renderHomePage() {
                   <input name="orderId" value="${escapeHtml(defaultOrderId)}">
                 </label>
                 <label>Shop slug
-                  <input name="shopSlug" placeholder="only for fast pay" value="${escapeHtml(process.env.SHOPIER_SHOP_SLUG || '')}">
+                  <input name="shopSlug" placeholder="shop slug" value="${escapeHtml(process.env.SHOPIER_SHOP_SLUG || '')}" required>
                 </label>
               </div>
               <label>Image URL
@@ -714,11 +777,7 @@ function renderHomePage() {
               <label>Note
                 <input name="customNote" placeholder="Optional">
               </label>
-              <label class="check-row">
-                <input type="checkbox" name="fastPay">
-                Fast pay HTML
-              </label>
-              <button class="primary-button" type="submit">Create link</button>
+              <button class="primary-button" type="submit">Create checkout</button>
             </form>
           </section>
 
@@ -729,7 +788,7 @@ function renderHomePage() {
                 <p class="hint">Some accounts return 509.</p>
               </div>
             </div>
-            <div class="notice">Use Payment Link when classic checkout fails.</div>
+            <div class="notice">Use Checkout when classic checkout fails.</div>
             <form method="post" action="/checkout">
               <div class="grid">
                 <label>API key set
@@ -943,7 +1002,7 @@ function renderHomePage() {
         </div>
       </div>
       <div class="result-actions" id="resultActions">
-        <a class="result-link" id="resultLink" href="#" target="_blank" rel="noreferrer">Open payment link</a>
+        <a class="result-link" id="resultLink" href="#" rel="noreferrer">Open checkout</a>
       </div>
       <pre id="result">Ready.</pre>
     </aside>
@@ -977,9 +1036,16 @@ function renderHomePage() {
         });
         const payload = await response.json();
         result.textContent = JSON.stringify(payload, null, 2);
-        const paymentUrl = payload && payload.data && payload.data.paymentUrl;
-        if (typeof paymentUrl === 'string' && paymentUrl.length > 0) {
-          resultLink.href = paymentUrl;
+        const checkoutUrl = payload && payload.data && payload.data.checkoutUrl;
+        const productUrl = payload && payload.data && (payload.data.productUrl || payload.data.paymentUrl);
+        if (typeof checkoutUrl === 'string' && checkoutUrl.length > 0) {
+          resultLink.href = checkoutUrl;
+          resultLink.textContent = 'Open checkout';
+          resultActions.classList.add('active');
+          window.location.href = checkoutUrl;
+        } else if (typeof productUrl === 'string' && productUrl.length > 0) {
+          resultLink.href = productUrl;
+          resultLink.textContent = 'Open product';
           resultActions.classList.add('active');
         }
       });
@@ -1109,6 +1175,77 @@ function renderClassicCheckoutPage(checkout, platformOrderId) {
         <a href="/">Back</a>
       </div>
     </form>
+  </main>
+</body>
+</html>`;
+}
+
+function renderCheckoutExpiredPage() {
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Checkout expired</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080808;
+      --surface: #101010;
+      --ink: #f3f1ec;
+      --muted: #9e9a91;
+      --line: #2b2a27;
+      --line-strong: #44413b;
+      --accent: #2fd18b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      letter-spacing: 0;
+    }
+    main {
+      width: min(420px, 100%);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      padding: 22px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      letter-spacing: 0;
+    }
+    p {
+      margin: 8px 0 18px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    a {
+      min-height: 40px;
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      padding: 0 14px;
+      color: var(--ink);
+      text-decoration: none;
+      font-weight: 800;
+    }
+    a:hover { background: #1f1f1f; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Checkout expired</h1>
+    <p>Create a new checkout.</p>
+    <a href="/">Back</a>
   </main>
 </body>
 </html>`;
