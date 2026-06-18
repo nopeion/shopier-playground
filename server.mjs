@@ -303,8 +303,8 @@ function renderHomePage() {
       --muted: #9e9a91;
       --line: #2b2a27;
       --line-strong: #44413b;
-      --accent: #2fd18b;
-      --accent-dark: #25ac74;
+      --accent: #7c3aed;
+      --accent-dark: #6d28d9;
       --amber: #e6b35c;
       --danger: #ff7267;
       --ok: #69d69d;
@@ -315,7 +315,7 @@ function renderHomePage() {
       margin: 0;
       background: var(--bg);
       color: var(--ink);
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      font-family: "Segoe UI", Arial, sans-serif;
       letter-spacing: 0;
     }
     button, input, select, textarea { font: inherit; }
@@ -365,7 +365,7 @@ function renderHomePage() {
     .ghost-button {
       min-height: 40px;
       border-radius: 8px;
-      font-weight: 750;
+      font-weight: 600;
       cursor: pointer;
     }
     .tab-button {
@@ -407,14 +407,14 @@ function renderHomePage() {
       min-width: 0;
       color: var(--ink);
       font-size: 13px;
-      font-weight: 750;
+      font-weight: 600;
     }
     .key-name code {
       display: block;
       margin-top: 3px;
       color: var(--muted);
       font-size: 11px;
-      font-weight: 650;
+      font-weight: 500;
       overflow-wrap: anywhere;
     }
     .state {
@@ -423,7 +423,7 @@ function renderHomePage() {
       gap: 6px;
       color: var(--muted);
       font-size: 12px;
-      font-weight: 800;
+      font-weight: 600;
     }
     .state::before {
       content: "";
@@ -524,7 +524,7 @@ function renderHomePage() {
       gap: 7px;
       color: var(--muted);
       font-size: 12px;
-      font-weight: 800;
+      font-weight: 600;
     }
     input,
     select,
@@ -555,7 +555,7 @@ function renderHomePage() {
     textarea:focus,
     button:focus-visible,
     a:focus-visible {
-      outline: 3px solid rgba(47, 209, 139, 0.18);
+      outline: 3px solid rgba(124, 58, 237, 0.24);
       outline-offset: 2px;
     }
     .check-row {
@@ -570,6 +570,49 @@ function renderHomePage() {
       margin: 0;
       accent-color: var(--accent);
     }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 44px;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .toggle-row input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .switch {
+      width: 42px;
+      height: 24px;
+      border: 1px solid var(--line-strong);
+      border-radius: 999px;
+      background: #0b0b0b;
+      padding: 2px;
+      transition: background 160ms ease, border-color 160ms ease;
+    }
+    .switch::before {
+      content: "";
+      display: block;
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: #f3f1ec;
+      transition: transform 160ms ease;
+    }
+    .toggle-row input:checked + .switch {
+      border-color: var(--accent);
+      background: var(--accent);
+    }
+    .toggle-row input:checked + .switch::before {
+      transform: translateX(18px);
+    }
     .primary-button,
     .ghost-button {
       justify-self: start;
@@ -578,7 +621,7 @@ function renderHomePage() {
     }
     .primary-button {
       background: var(--accent);
-      color: #062116;
+      color: #fff;
     }
     .primary-button:hover {
       background: var(--accent-dark);
@@ -632,10 +675,10 @@ function renderHomePage() {
       border-radius: 8px;
       padding: 0 12px;
       background: var(--accent);
-      color: #062116;
+      color: #fff;
       text-decoration: none;
       font-size: 13px;
-      font-weight: 800;
+      font-weight: 600;
     }
     pre {
       min-height: 420px;
@@ -735,7 +778,7 @@ function renderHomePage() {
 
     <main class="content">
       <div class="tab-panel active" data-panel="payments">
-        <div class="split">
+        <div class="stack">
           <section class="panel">
             <div class="panel-head">
               <div>
@@ -744,7 +787,6 @@ function renderHomePage() {
               </div>
             </div>
             <form data-json action="/api/payments/create-link">
-              <input type="hidden" name="directCheckout" value="on">
               <div class="grid-3">
                 <label>PAT set
                   <input name="credentialName" placeholder="default, primary, secondary">
@@ -777,11 +819,16 @@ function renderHomePage() {
               <label>Note
                 <input name="customNote" placeholder="Optional">
               </label>
+              <label class="toggle-row">
+                <span>Fast pay</span>
+                <input type="checkbox" name="fastPay" checked>
+                <span class="switch" aria-hidden="true"></span>
+              </label>
               <button class="primary-button" type="submit">Create checkout</button>
             </form>
           </section>
 
-          <section class="panel subtle">
+          <section class="panel">
             <div class="panel-head">
               <div>
                 <h2>Classic Checkout</h2>
@@ -1042,7 +1089,6 @@ function renderHomePage() {
           resultLink.href = checkoutUrl;
           resultLink.textContent = 'Open checkout';
           resultActions.classList.add('active');
-          window.location.href = checkoutUrl;
         } else if (typeof productUrl === 'string' && productUrl.length > 0) {
           resultLink.href = productUrl;
           resultLink.textContent = 'Open product';
@@ -1071,8 +1117,8 @@ function renderClassicCheckoutPage(checkout, platformOrderId) {
       --muted: #9e9a91;
       --line: #2b2a27;
       --line-strong: #44413b;
-      --accent: #2fd18b;
-      --accent-dark: #25ac74;
+      --accent: #7c3aed;
+      --accent-dark: #6d28d9;
       --amber: #e6b35c;
     }
     * { box-sizing: border-box; }
@@ -1084,7 +1130,7 @@ function renderClassicCheckoutPage(checkout, platformOrderId) {
       padding: 24px;
       background: var(--bg);
       color: var(--ink);
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      font-family: "Segoe UI", Arial, sans-serif;
       letter-spacing: 0;
     }
     main {
@@ -1140,14 +1186,14 @@ function renderClassicCheckoutPage(checkout, platformOrderId) {
       align-items: center;
       border-radius: 6px;
       padding: 0 14px;
-      font-weight: 800;
+      font-weight: 600;
       text-decoration: none;
       font-size: 14px;
     }
     button {
       border: 0;
       background: var(--accent);
-      color: #062116;
+      color: #fff;
       cursor: pointer;
     }
     button:hover { background: var(--accent-dark); }
@@ -1196,7 +1242,7 @@ function renderCheckoutExpiredPage() {
       --muted: #9e9a91;
       --line: #2b2a27;
       --line-strong: #44413b;
-      --accent: #2fd18b;
+      --accent: #7c3aed;
     }
     * { box-sizing: border-box; }
     body {
@@ -1207,7 +1253,7 @@ function renderCheckoutExpiredPage() {
       padding: 24px;
       background: var(--bg);
       color: var(--ink);
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      font-family: "Segoe UI", Arial, sans-serif;
       letter-spacing: 0;
     }
     main {
@@ -1236,7 +1282,7 @@ function renderCheckoutExpiredPage() {
       padding: 0 14px;
       color: var(--ink);
       text-decoration: none;
-      font-weight: 800;
+      font-weight: 600;
     }
     a:hover { background: #1f1f1f; }
   </style>
