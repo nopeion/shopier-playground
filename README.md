@@ -27,6 +27,7 @@ SHOPIER_PAT=your-personal-access-token
 SHOPIER_WEBHOOK_TOKEN=your-webhook-token
 SHOPIER_OSB_USERNAME=your-osb-username
 SHOPIER_OSB_PASSWORD=your-osb-password
+SHOPIER_SHOP_SLUG=your-shopier-shop-slug
 ```
 
 Named sets are useful when you need two checkout keys and two OSB keys:
@@ -50,7 +51,8 @@ Use `primary`, `secondary`, or another configured name in the playground credent
 
 ## What It Tests
 
-- classic checkout form creation and callback verification,
+- legacy checkout form creation and callback verification,
+- modern PAT payment link creation through temporary Shopier products,
 - PAT REST order list/get calls,
 - refund creation,
 - webhook HMAC verification and event parsing,
@@ -62,3 +64,4 @@ Use `primary`, `secondary`, or another configured name in the playground credent
 - Build the parent package before installing or reinstalling this playground.
 - Do not commit `.env`.
 - REST actions call the real Shopier API when valid PAT credentials are present.
+- Modern payment links create real Shopier products. Store the returned `productId` with your local order id and delete/disable temporary products after payment if that matches your business flow.

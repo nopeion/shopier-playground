@@ -7,6 +7,7 @@ import {
   Shopier,
   ShopierApiClient,
   ShopierOsbClient,
+  ShopierPaymentFlow,
   SignatureValidationError,
   resolvePatCredentials,
   verifyAndParseWebhook,
@@ -53,6 +54,27 @@ const server = createServer(async (req, res) => {
           refundType: enumOrUndefined(body.refundType),
           customerEmail: optionalString(body.customerEmail),
           productId: optionalString(body.productId),
+        });
+      });
+      return;
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/payments/create-link') {
+      await handleJsonAction(res, async () => {
+        const body = await readFormBody(req);
+        const flow = new ShopierPaymentFlow({
+          client: createApiClient(body),
+          shopSlug: optionalString(body.shopSlug) ?? process.env.SHOPIER_SHOP_SLUG,
+          defaultImageUrl: process.env.SHOPIER_PLAYGROUND_IMAGE_URL,
+        });
+        return flow.createPaymentLink({
+          title: requiredString(body.title, 'title'),
+          amount: requiredString(body.amount, 'amount'),
+          currency: enumOrUndefined(body.currency) ?? 'TRY',
+          imageUrl: optionalString(body.imageUrl),
+          customNote: optionalString(body.customNote),
+          orderId: optionalString(body.orderId),
+          fastPay: body.fastPay === 'on',
         });
       });
       return;
@@ -356,7 +378,7 @@ function renderHomePage() {
   <main>
     <div class="stack">
       <section>
-        <h2>Checkout</h2>
+        <h2>Legacy Checkout</h2>
         <form method="post" action="/checkout">
           <div class="grid-3">
             <label>Credential set
@@ -396,6 +418,48 @@ function renderHomePage() {
             <input name="productName" value="Shopier Playground Product">
           </label>
           <button type="submit">Create checkout</button>
+        </form>
+      </section>
+
+      <section>
+        <h2>Modern Payment Link</h2>
+        <form data-json action="/api/payments/create-link">
+          <div class="grid-3">
+            <label>PAT set
+              <input name="credentialName" placeholder="default, primary, secondary">
+            </label>
+            <label>Amount
+              <input name="amount" type="number" min="1" step="0.01" value="10" required>
+            </label>
+            <label>Currency
+              <select name="currency">
+                <option value="TRY">TRY</option>
+                <option value="USD">USD</option>
+                <option value="EUR">EUR</option>
+              </select>
+            </label>
+          </div>
+          <label>Title
+            <input name="title" value="Shopier Playground Payment" required>
+          </label>
+          <div class="grid">
+            <label>Order id
+              <input name="orderId" value="${escapeHtml(defaultOrderId)}">
+            </label>
+            <label>Shop slug
+              <input name="shopSlug" placeholder="required only for fastPay" value="${escapeHtml(process.env.SHOPIER_SHOP_SLUG || '')}">
+            </label>
+          </div>
+          <label>Image URL
+            <input name="imageUrl" placeholder="https://example.com/cover.png" value="${escapeHtml(process.env.SHOPIER_PLAYGROUND_IMAGE_URL || '')}">
+          </label>
+          <label>Custom note
+            <input name="customNote" placeholder="Optional buyer note placeholder">
+          </label>
+          <label>
+            <span><input type="checkbox" name="fastPay" style="width:auto"> Return fastPay auto-submit HTML</span>
+          </label>
+          <button type="submit">Create payment link</button>
         </form>
       </section>
 
@@ -534,6 +598,7 @@ function renderHomePage() {
           ${envBadge('SHOPIER_PAT')}
           ${envBadge('SHOPIER_WEBHOOK_TOKEN')}
           ${envBadge('SHOPIER_OSB_USERNAME')}
+          ${envBadge('SHOPIER_SHOP_SLUG')}
         </div>
         <p>Named examples: <code>SHOPIER_CHECKOUT_PRIMARY_API_KEY</code>, <code>SHOPIER_PAT_PRIMARY</code>, <code>SHOPIER_OSB_PRIMARY_USERNAME</code>.</p>
       </section>
