@@ -213,8 +213,8 @@ function PaymentsView({ config, onSubmit, submitting }) {
             <Field label="Note"><Input name="customNote" placeholder="Optional" /></Field>
             <div className="border-t border-border pt-4">
               <div className="inline-flex w-fit items-center gap-2">
-                <Label htmlFor="fastPay" className="cursor-pointer">Fast pay</Label>
-                <Switch id="fastPay" name="fastPay" defaultChecked className="shrink-0" />
+                <Label htmlFor="hostedCheckout" className="cursor-pointer">Hosted checkout</Label>
+                <Switch id="hostedCheckout" name="hostedCheckout" defaultChecked className="shrink-0" />
               </div>
               <p className="mt-1 text-xs text-muted-foreground">Requires product listing to be active in Shopier.</p>
             </div>

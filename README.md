@@ -72,5 +72,5 @@ Configured names appear as credential dropdowns in the playground.
 - Build the parent package before installing or reinstalling this playground.
 - Do not commit `.env`.
 - REST actions call the real Shopier API when valid PAT credentials are present.
-- Modern checkout creates a real Shopier product, then opens checkout with fast pay. Use a public product image URL; sample or localhost URLs are rejected before the API call.
+- Modern checkout creates a real Shopier product, then opens hosted checkout. Use a public product image URL; sample or localhost URLs are rejected before the API call.
 - Classic checkout now opens a local confirmation page before posting to Shopier, so 509 responses do not look like the primary path.

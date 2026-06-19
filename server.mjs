@@ -62,6 +62,7 @@ const server = createServer(async (req, res) => {
       await handleJsonAction(res, async () => {
         const body = await readFormBody(req);
         const imageUrl = resolvePaymentImageUrl(optionalString(body.imageUrl));
+        const hostedCheckout = body.hostedCheckout === 'on' || body.fastPay === 'on';
         const flow = new ShopierPaymentFlow({
           client: createApiClient(body),
           shopSlug: optionalString(body.shopSlug) ?? process.env.SHOPIER_SHOP_SLUG,
@@ -73,8 +74,8 @@ const server = createServer(async (req, res) => {
           imageUrl,
           customNote: optionalString(body.customNote),
           orderId: optionalString(body.orderId) ?? createPlaygroundOrderId(),
-          fastPay: body.fastPay === 'on',
-          customListing: body.fastPay === 'on' ? false : true,
+          hostedCheckout,
+          customListing: hostedCheckout ? false : true,
         });
 
         return buildPaymentResponse(payment);
@@ -253,8 +254,8 @@ async function handleJsonAction(res, action) {
 }
 
 function buildPaymentResponse(payment) {
-  const { checkoutHtml, fastPayHtml, paymentUrl, ...rest } = payment;
-  const html = checkoutHtml ?? fastPayHtml;
+  const { checkoutHtml, hostedCheckoutHtml, fastPayHtml, paymentUrl, ...rest } = payment;
+  const html = checkoutHtml ?? hostedCheckoutHtml ?? fastPayHtml;
   const response = { ...rest, productUrl: paymentUrl, paymentUrl };
 
   return html ? { ...response, checkoutUrl: storeCheckoutPage(html) } : response;
