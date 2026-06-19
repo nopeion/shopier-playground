@@ -5,11 +5,34 @@
   "type": "module",
   "description": "Local checkout playground for @nopeion/shopier",
   "scripts": {
+    "dev": "cross-env PLAYGROUND_CLIENT_PORT=3115 PLAYGROUND_API_PORT=3116 PORT=3116 concurrently -k \"vite\" \"node server.mjs\"",
     "start": "node server.mjs",
-    "check": "node --check server.mjs"
+    "build": "vite build",
+    "check": "node --check server.mjs && vite build"
   },
   "dependencies": {
-    "@nopeion/shopier": "file:.."
+    "@nopeion/shopier": "file:..",
+    "@radix-ui/react-checkbox": "^1.3.2",
+    "@radix-ui/react-label": "^2.1.1",
+    "@radix-ui/react-select": "^2.2.2",
+    "@radix-ui/react-slot": "^1.1.2",
+    "@radix-ui/react-switch": "^1.2.2",
+    "@radix-ui/react-tabs": "^1.1.2",
+    "@radix-ui/react-tooltip": "^1.2.4",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^0.468.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tailwind-merge": "^3.0.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.2",
+    "cross-env": "^7.0.3",
+    "tailwindcss": "^4.1.0",
+    "vite": "^6.0.5"
   },
   "engines": {
     "node": ">=16.0.0"

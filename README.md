@@ -11,10 +11,17 @@ npm run build
 cd playground
 npm install
 copy .env.example .env
-npm start
+npm run dev
 ```
 
-Open `http://localhost:3000`.
+Open `http://localhost:3115`.
+
+For a production build:
+
+```bash
+npm run build
+npm start
+```
 
 ## Environment
 
