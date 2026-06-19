@@ -35,7 +35,7 @@
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.205 0.019 286);
   --primary: oklch(0.53 0.22 293);
-  --primary-foreground: oklch(0.99 0.002 286);
+  --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.957 0.008 286);
   --secondary-foreground: oklch(0.28 0.018 286);
   --muted: oklch(0.957 0.008 286);
@@ -58,7 +58,7 @@
   --popover: oklch(0.22 0.015 292);
   --popover-foreground: oklch(0.95 0.008 286);
   --primary: oklch(0.67 0.2 294);
-  --primary-foreground: oklch(0.18 0.02 292);
+  --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.26 0.016 292);
   --secondary-foreground: oklch(0.91 0.009 286);
   --muted: oklch(0.25 0.015 292);
@@ -74,6 +74,8 @@
 
 * {
   border-color: var(--border);
+  scrollbar-color: color-mix(in oklab, var(--muted-foreground) 48%, transparent) transparent;
+  scrollbar-width: thin;
 }
 
 html {
@@ -100,4 +102,25 @@ select {
 
 ::selection {
   background: color-mix(in oklab, var(--primary) 28%, transparent);
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--muted-foreground) 42%, transparent);
+  background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklab, var(--primary) 64%, transparent);
+  background-clip: padding-box;
 }

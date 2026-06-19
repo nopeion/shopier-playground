@@ -102,7 +102,7 @@ function App() {
 
   return (
     <TooltipProvider delayDuration={180}>
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="min-h-screen bg-background lg:grid lg:grid-cols-[224px_minmax(0,1fr)_360px]">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="min-h-screen bg-background lg:grid lg:grid-cols-[224px_minmax(0,1fr)_clamp(460px,38vw,620px)]">
         <aside className="border-b border-border bg-card lg:sticky lg:top-0 lg:h-screen lg:border-e lg:border-b-0">
           <div className="flex h-full flex-col px-4 py-4 lg:px-5 lg:py-5">
             <div className="flex items-center justify-between gap-3 lg:block">
@@ -205,12 +205,12 @@ function PaymentsView({ config, onSubmit, submitting }) {
             </div>
             <Field label="Image URL"><Input name="imageUrl" type="url" placeholder="https://..." /></Field>
             <Field label="Note"><Input name="customNote" placeholder="Optional" /></Field>
-            <div className="flex items-center justify-between gap-4 border-t border-border pt-4">
-              <div>
-                <Label htmlFor="fastPay">Fast pay</Label>
-                <p className="mt-1 text-xs text-muted-foreground">Go straight to checkout when available.</p>
+            <div className="border-t border-border pt-4">
+              <div className="inline-flex w-fit items-center gap-2">
+                <Label htmlFor="fastPay" className="cursor-pointer">Fast pay</Label>
+                <Switch id="fastPay" name="fastPay" defaultChecked className="shrink-0" />
               </div>
-              <Switch id="fastPay" name="fastPay" defaultChecked />
+              <p className="mt-1 text-xs text-muted-foreground">Go straight to checkout when available.</p>
             </div>
             <FormSubmit label="Create checkout" submitting={submitting} />
           </form>
@@ -424,12 +424,9 @@ function ResultPanel({ result, resultLink, onClear }) {
 
   return (
     <aside className="border-t border-border bg-card lg:sticky lg:top-0 lg:h-screen lg:border-s lg:border-t-0">
-      <div className="flex h-full flex-col p-4 sm:p-6 lg:p-5">
+      <div className="flex h-full flex-col p-4 sm:p-6 lg:p-6">
         <div className="flex items-center justify-between gap-3">
-          <div>
-            <h2 className="text-sm font-semibold">Result</h2>
-            <p className="mt-1 text-xs text-muted-foreground">Responses stay here.</p>
-          </div>
+          <h2 className="text-sm font-semibold">Result</h2>
           <div className="flex items-center gap-1">
             <IconAction label={copied ? 'Copied' : 'Copy result'} onClick={copyResult} disabled={!result}>
               {copied ? <CheckCircle2 className="size-4" /> : <Copy className="size-4" />}
@@ -442,12 +439,37 @@ function ResultPanel({ result, resultLink, onClear }) {
             <a href={resultLink.href} target="_blank" rel="noreferrer"><ArrowUpRight className="size-4" />{resultLink.label}</a>
           </Button>
         )}
-        <pre className={cn('mt-5 min-h-60 flex-1 overflow-auto rounded-md border bg-muted/35 p-4 font-mono text-xs leading-5 text-foreground', !result && 'text-muted-foreground')}>
-          {resultText}
+        <pre className={cn('result-code mt-5 min-h-72 flex-1 overflow-auto overscroll-contain rounded-md border bg-muted/35 p-4 font-mono text-xs leading-5 text-foreground lg:min-h-0', !result && 'text-muted-foreground')}>
+          <code>{result ? renderJsonTokens(resultText) : resultText}</code>
         </pre>
       </div>
     </aside>
   );
+}
+
+function renderJsonTokens(json) {
+  const tokenPattern = /("(?:\\.|[^"\\])*")(?=\s*:)|(\"(?:\\.|[^\"\\])*\")|(-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?)|\b(true|false|null)\b/g;
+  const tokens = [];
+  let cursor = 0;
+  let match;
+
+  while ((match = tokenPattern.exec(json)) !== null) {
+    if (match.index > cursor) tokens.push(json.slice(cursor, match.index));
+
+    const className = match[1]
+      ? 'json-key text-violet-500 dark:text-violet-300'
+      : match[2]
+        ? 'json-string text-teal-600 dark:text-emerald-300'
+        : match[3]
+          ? 'json-number text-sky-600 dark:text-sky-300'
+          : 'json-literal text-amber-600 dark:text-amber-300';
+
+    tokens.push(<span className={className} key={`${match.index}-${match[0]}`}>{match[0]}</span>);
+    cursor = tokenPattern.lastIndex;
+  }
+
+  if (cursor < json.length) tokens.push(json.slice(cursor));
+  return tokens;
 }
 
 function IconAction({ label, children, ...props }) {
