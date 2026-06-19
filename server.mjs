@@ -3,9 +3,6 @@ import { createServer } from 'node:http';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, resolve, sep } from 'node:path';
 import {
-  Currency,
-  ProductType,
-  Shopier,
   ShopierApiClient,
   ShopierOsbClient,
   ShopierPaymentFlow,
@@ -17,6 +14,7 @@ import {
 loadEnvFile();
 
 const port = Number(process.env.PORT || 3000);
+const maxFormBodyBytes = 1_048_576;
 const checkoutPageTtlMs = 10 * 60 * 1000;
 const checkoutPages = new Map();
 const clientDirectory = resolve(process.cwd(), 'dist');
@@ -44,17 +42,6 @@ const server = createServer(async (req, res) => {
 
     if (req.method === 'GET' && url.pathname.startsWith('/payments/checkout/')) {
       sendStoredCheckoutPage(res, url.pathname.slice('/payments/checkout/'.length));
-      return;
-    }
-
-    if (req.method === 'POST' && url.pathname === '/checkout') {
-      const body = await readFormBody(req);
-      sendHtml(res, createCheckout(body));
-      return;
-    }
-
-    if (req.method === 'POST' && url.pathname === '/callback') {
-      await handleJsonAction(res, async () => verifyClassicCallback(await readFormBody(req)));
       return;
     }
 
@@ -172,59 +159,14 @@ server.listen(port, () => {
 function publicConfiguration() {
   return {
     credentials: {
-      checkout: credentialChoices('checkout'),
       pat: credentialChoices('pat'),
       osb: credentialChoices('osb'),
     },
   };
 }
 
-function createCheckout(body) {
-  const shopier = new Shopier({ credentialName: credentialNameFrom(body) });
-  const amount = Number(body.amount || 10);
-  const platformOrderId = body.platformOrderId || createPlaygroundOrderId();
-  const checkout = shopier.createPayment({
-    amount,
-    currency: classicCurrency(body.currency),
-    buyer: {
-      id: body.buyerId || 'playground-user',
-      platformOrderId,
-      firstName: body.firstName || 'Test',
-      lastName: body.lastName || 'User',
-      email: body.email || process.env.SHOPIER_PLAYGROUND_EMAIL || 'test@example.com',
-      phone: body.phone || process.env.SHOPIER_PLAYGROUND_PHONE || '05000000000',
-      productName: body.productName || 'Shopier Playground Product',
-      productType: ProductType.DOWNLOADABLE_VIRTUAL,
-    },
-  });
-
-  return renderClassicCheckoutPage(checkout, platformOrderId);
-}
-
 function createPlaygroundOrderId() {
   return `playground-${Date.now()}`;
-}
-
-function classicCurrency(value) {
-  if (value === 'USD') return Currency.USD;
-  if (value === 'EUR') return Currency.EUR;
-  if (value === 'TRY' || value === 'TL') return Currency.TL;
-
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : Currency.TL;
-}
-
-function verifyClassicCallback(body) {
-  const shopier = new Shopier({ credentialName: credentialNameFrom(body) });
-  const result = shopier.verifyCallback(body);
-
-  return {
-    success: result.success,
-    status: result.status,
-    platformOrderId: result.platformOrderId,
-    paymentId: result.paymentId,
-    raw: result.raw,
-  };
 }
 
 function createApiClient(body) {
@@ -322,7 +264,16 @@ function sendFile(res, filePath) {
 
 async function readFormBody(req) {
   const chunks = [];
-  for await (const chunk of req) chunks.push(chunk);
+  let size = 0;
+
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > maxFormBodyBytes) {
+      throw new Error('Request body is too large.');
+    }
+    chunks.push(chunk);
+  }
+
   return Object.fromEntries(new URLSearchParams(Buffer.concat(chunks).toString('utf8')).entries());
 }
 
@@ -372,7 +323,7 @@ function parsePublicImageUrl(value) {
   } catch {
     throw new Error('Image URL is invalid.');
   }
-  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') throw new Error('Image URL must start with http or https.');
+  if (parsed.protocol !== 'https:') throw new Error('Image URL must use HTTPS.');
   return parsed;
 }
 
@@ -385,7 +336,7 @@ function isLocalImageUrl(url) {
   const host = url.hostname.toLowerCase();
   return host === 'localhost' || host === '127.0.0.1' || host === '0.0.0.0' || host === '::1' ||
     host.startsWith('10.') || host.startsWith('192.168.') || /^172\.(1[6-9]|2\d|3[0-1])\./.test(host) ||
-    host.startsWith('169.254.') || host.endsWith('.local');
+    host.startsWith('169.254.') || host.startsWith('fc') || host.startsWith('fd') || host.startsWith('fe80:') || host.endsWith('.local');
 }
 
 function credentialChoices(type) {
@@ -400,14 +351,6 @@ function credentialChoices(type) {
 
 function namedCredentialValues(type) {
   if (type === 'pat') return namedPatCredentialValues();
-  if (type === 'checkout') {
-    return namedPairCredentialValues([
-      [/^SHOPIER_CHECKOUT_(.+)_API_KEY$/, 'key'],
-      [/^SHOPIER_(?!CHECKOUT_)(.+)_API_KEY$/, 'key'],
-      [/^SHOPIER_CHECKOUT_(.+)_API_SECRET$/, 'secret'],
-      [/^SHOPIER_(?!CHECKOUT_)(.+)_API_SECRET$/, 'secret'],
-    ], ['key', 'secret']);
-  }
   if (type === 'osb') {
     return namedPairCredentialValues([
       [/^SHOPIER_OSB_(.+)_USERNAME$/, 'username'],
@@ -454,7 +397,6 @@ function hasDefaultCredential(type) {
   if (type === 'pat') {
     return Boolean(optionalString(process.env.SHOPIER_PAT) || optionalString(process.env.SHOPIER_PERSONAL_ACCESS_TOKEN) || optionalString(process.env.SHOPIER_ACCESS_TOKEN));
   }
-  if (type === 'checkout') return Boolean(optionalString(process.env.SHOPIER_API_KEY) && optionalString(process.env.SHOPIER_API_SECRET));
   if (type === 'osb') return Boolean(optionalString(process.env.SHOPIER_OSB_USERNAME) && optionalString(process.env.SHOPIER_OSB_PASSWORD));
   return false;
 }
@@ -500,29 +442,6 @@ function enumOrUndefined(value) {
 
 function safeMessage(error) {
   return error instanceof Error ? error.message : 'Unknown error';
-}
-
-function renderClassicCheckoutPage(checkout, platformOrderId) {
-  return `<!doctype html>
-<html lang="en" class="dark">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Classic Checkout</title>
-  <style>
-    :root { color-scheme: dark; --bg:#17131b; --card:#211b25; --text:#f5f1f7; --muted:#b5abbc; --line:#3c3043; --purple:#bb8cff; }
-    * { box-sizing:border-box; } body { min-height:100vh; margin:0; display:grid; place-items:center; padding:24px; background:var(--bg); color:var(--text); font:14px Inter,system-ui,sans-serif; }
-    main { width:min(520px,100%); border:1px solid var(--line); border-radius:10px; background:var(--card); padding:24px; }
-    h1 { margin:0; font-size:20px; } p { margin:8px 0 0; color:var(--muted); line-height:1.5; } .meta { display:grid; gap:8px; margin:20px 0; padding:14px; border:1px solid var(--line); border-radius:8px; background:#1b161f; color:var(--muted); } code { color:var(--text); overflow-wrap:anywhere; }
-    .actions { display:flex; gap:10px; flex-wrap:wrap; } button,a { min-height:38px; display:inline-flex; align-items:center; justify-content:center; border-radius:6px; padding:0 14px; font:inherit; font-weight:600; text-decoration:none; } button { border:0; background:var(--purple); color:#21132f; cursor:pointer; } a { border:1px solid var(--line); color:var(--text); }
-  </style>
-</head>
-<body><main>
-  <h1>Classic Checkout</h1>
-  <p>Review the payment destination, then continue.</p>
-  <div class="meta"><span>Order ID: <code>${escapeHtml(platformOrderId)}</code></span><span>Destination: <code>${escapeHtml(checkout.actionUrl)}</code></span></div>
-  <form method="post" action="${escapeHtml(checkout.actionUrl)}">${checkout.hiddenInputs}<div class="actions"><button type="submit">Open checkout</button><a href="/">Back</a></div></form>
-</main></body></html>`;
 }
 
 function renderCheckoutExpiredPage() {

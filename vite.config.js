@@ -18,8 +18,6 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       '/api': `http://127.0.0.1:${apiPort}`,
-      '/checkout': `http://127.0.0.1:${apiPort}`,
-      '/callback': `http://127.0.0.1:${apiPort}`,
       '/payments': `http://127.0.0.1:${apiPort}`,
     },
   },

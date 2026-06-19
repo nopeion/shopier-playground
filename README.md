@@ -1,22 +1,23 @@
 # Shopier Playground
 
-Nested companion repo for manually testing the local `@nopeion/shopier` package build.
+Interactive companion app for [`@nopeion/shopier`](https://www.npmjs.com/package/@nopeion/shopier). It exercises PAT hosted checkout, REST API calls, REST webhook verification, and OSB verification without exposing credentials to the browser.
+
+## Requirements
+
+- Node.js 18 or later
+- An installed `@nopeion/shopier` 2.x release
 
 ## Setup
 
-From the parent package repo:
-
 ```bash
-npm run build
-cd playground
+git clone https://github.com/nopeion/shopier-playground.git
+cd shopier-playground
 npm install
 copy .env.example .env
 npm run dev
 ```
 
-Open `http://localhost:3115`.
-
-For a production build:
+Open `http://localhost:3115` while developing. For a production build:
 
 ```bash
 npm run build
@@ -25,27 +26,20 @@ npm start
 
 ## Environment
 
-Default credentials:
+Keep real credentials in `.env`, which is ignored by git. Values are only read by `server.mjs`.
 
 ```env
-SHOPIER_API_KEY=your-checkout-api-key
-SHOPIER_API_SECRET=your-checkout-api-secret
 SHOPIER_PAT=your-personal-access-token
 SHOPIER_WEBHOOK_TOKEN=your-webhook-token
 SHOPIER_OSB_USERNAME=your-osb-username
 SHOPIER_OSB_PASSWORD=your-osb-password
 SHOPIER_SHOP_SLUG=your-shopier-shop-slug
-SHOPIER_PLAYGROUND_IMAGE_URL=https://your-domain.com/product.png
+SHOPIER_PLAYGROUND_IMAGE_URL=https://cdn.example.com/product.png
 ```
 
-Named sets are useful when you need two checkout keys and two OSB keys:
+Named PAT and OSB credential sets are also supported:
 
 ```env
-SHOPIER_CHECKOUT_PRIMARY_API_KEY=...
-SHOPIER_CHECKOUT_PRIMARY_API_SECRET=...
-SHOPIER_CHECKOUT_SECONDARY_API_KEY=...
-SHOPIER_CHECKOUT_SECONDARY_API_SECRET=...
-
 SHOPIER_PAT_PRIMARY=...
 SHOPIER_PAT_SECONDARY=...
 
@@ -55,22 +49,19 @@ SHOPIER_OSB_SECONDARY_USERNAME=...
 SHOPIER_OSB_SECONDARY_PASSWORD=...
 ```
 
-Configured names appear as credential dropdowns in the playground.
+Configured names appear in the playground credential selectors.
 
 ## What It Tests
 
-- legacy checkout form creation and callback verification,
-- modern PAT checkout creation through Shopier products,
+- PAT hosted checkout creation through Shopier products,
 - PAT REST order list/get calls,
 - refund creation,
 - webhook HMAC verification and event parsing,
-- OSB hash verification and payload parsing,
-- local package consumption through `file:..`.
+- OSB hash verification and payload parsing.
 
-## Notes
+## Security Notes
 
-- Build the parent package before installing or reinstalling this playground.
-- Do not commit `.env`.
+- Never commit `.env` or place tokens in frontend code.
 - REST actions call the real Shopier API when valid PAT credentials are present.
-- Modern checkout creates a real Shopier product, then opens hosted checkout. Use a public product image URL; sample or localhost URLs are rejected before the API call.
-- Classic checkout now opens a local confirmation page before posting to Shopier, so 509 responses do not look like the primary path.
+- Hosted checkout creates a real Shopier product and opens checkout. Use a public HTTPS product image URL; placeholders and local/private addresses are rejected before the API call.
+- The playground limits incoming form bodies to 1 MiB and keeps generated checkout pages in memory for ten minutes.

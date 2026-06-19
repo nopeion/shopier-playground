@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Local checkout playground for @nopeion/shopier",
+  "description": "Companion playground for @nopeion/shopier PAT checkout, webhooks, and OSB",
   "scripts": {
     "dev": "cross-env PLAYGROUND_CLIENT_PORT=3115 PLAYGROUND_API_PORT=3116 PORT=3116 concurrently -k \"vite\" \"node server.mjs\"",
     "start": "node server.mjs",
@@ -11,7 +11,7 @@
     "check": "node --check server.mjs && vite build"
   },
   "dependencies": {
-    "@nopeion/shopier": "file:..",
+    "@nopeion/shopier": "^2.0.0",
     "@radix-ui/react-checkbox": "^1.3.2",
     "@radix-ui/react-label": "^2.1.1",
     "@radix-ui/react-select": "^2.2.2",
@@ -35,6 +35,6 @@
     "vite": "^6.0.5"
   },
   "engines": {
-    "node": ">=16.0.0"
+    "node": ">=18.0.0"
   }
 }

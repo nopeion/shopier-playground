@@ -4,10 +4,8 @@ import {
   ArrowUpRight,
   Box,
   CheckCircle2,
-  ClipboardCheck,
   Copy,
   CreditCard,
-  FileKey2,
   Link2,
   ListOrdered,
   LoaderCircle,
@@ -33,7 +31,6 @@ const DEFAULT_CREDENTIAL_VALUE = '__shopier_default__';
 
 const EMPTY_CONFIG = {
   credentials: {
-    checkout: { showSelector: false, options: [] },
     pat: { showSelector: false, options: [] },
     osb: { showSelector: false, options: [] },
   },
@@ -223,59 +220,6 @@ function PaymentsView({ config, onSubmit, submitting }) {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <div className="flex items-start gap-3">
-            <div className="grid size-8 place-items-center rounded-md bg-muted text-muted-foreground"><FileKey2 className="size-4" /></div>
-            <div>
-              <CardTitle>Classic Checkout</CardTitle>
-              <CardDescription className="mt-1">Create a legacy checkout form.</CardDescription>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <form className="grid gap-4" method="post" action="/checkout">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <Field label="Amount"><Input name="amount" type="number" min="0.01" step="0.01" defaultValue="10.00" required /></Field>
-              <CurrencyField />
-              <CredentialSelect config={config} type="checkout" label="Checkout key" />
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="First name"><Input name="firstName" defaultValue="Test" required /></Field>
-              <Field label="Last name"><Input name="lastName" defaultValue="User" required /></Field>
-              <Field label="Email"><Input name="email" type="email" placeholder="buyer@example.com" required /></Field>
-              <Field label="Phone"><Input name="phone" placeholder="05000000000" required /></Field>
-              <Field label="Product"><Input name="productName" defaultValue="Shopier Playground Product" required /></Field>
-              <Field label="Order ID"><Input name="platformOrderId" placeholder="Generated automatically" /></Field>
-            </div>
-            <FormSubmit label="Create classic checkout" />
-          </form>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <div className="flex items-start gap-3">
-            <div className="grid size-8 place-items-center rounded-md bg-muted text-muted-foreground"><ClipboardCheck className="size-4" /></div>
-            <div>
-              <CardTitle>Classic Callback</CardTitle>
-              <CardDescription className="mt-1">Validate the form callback.</CardDescription>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <form className="grid gap-4" onSubmit={(event) => onSubmit(event, '/callback')}>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <CredentialSelect config={config} type="checkout" label="Checkout key" />
-              <Field label="Status"><Input name="status" placeholder="1" required /></Field>
-              <Field label="Platform order ID"><Input name="platform_order_id" required /></Field>
-              <Field label="Payment ID"><Input name="payment_id" required /></Field>
-              <Field label="Signature"><Input name="signature" required /></Field>
-            </div>
-            <FormSubmit label="Verify callback" submitting={submitting} />
-          </form>
-        </CardContent>
-      </Card>
     </div>
   );
 }
