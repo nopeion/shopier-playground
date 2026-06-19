@@ -53,6 +53,10 @@ const tabTitles = {
   osb: 'OSB',
 };
 
+function createPlaygroundOrderId() {
+  return `playground-${Date.now()}`;
+}
+
 function App() {
   const [theme, setTheme] = useState(() => window.localStorage.getItem('shopier-playground-theme') ?? 'dark');
   const [config, setConfig] = useState(EMPTY_CONFIG);
@@ -180,6 +184,8 @@ function ThemeButton({ theme, onToggle, className }) {
 }
 
 function PaymentsView({ config, onSubmit, submitting }) {
+  const defaultOrderId = useMemo(createPlaygroundOrderId, []);
+
   return (
     <div className="grid gap-5">
       <Card>
@@ -196,7 +202,7 @@ function PaymentsView({ config, onSubmit, submitting }) {
           <form className="grid gap-4" onSubmit={(event) => onSubmit(event, '/api/payments/create-link')}>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Title"><Input name="title" defaultValue="Shopier Playground Payment" required /></Field>
-              <Field label="Order ID"><Input name="orderId" placeholder="Optional" /></Field>
+              <Field label="Order ID"><Input name="orderId" defaultValue={defaultOrderId} placeholder="Generated automatically" /></Field>
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
               <Field label="Amount"><Input name="amount" type="number" min="0.01" step="0.01" defaultValue="10.00" required /></Field>
@@ -210,7 +216,7 @@ function PaymentsView({ config, onSubmit, submitting }) {
                 <Label htmlFor="fastPay" className="cursor-pointer">Fast pay</Label>
                 <Switch id="fastPay" name="fastPay" defaultChecked className="shrink-0" />
               </div>
-              <p className="mt-1 text-xs text-muted-foreground">Go straight to checkout when available.</p>
+              <p className="mt-1 text-xs text-muted-foreground">Requires product listing to be active in Shopier.</p>
             </div>
             <FormSubmit label="Create checkout" submitting={submitting} />
           </form>

@@ -72,8 +72,9 @@ const server = createServer(async (req, res) => {
           currency: enumOrUndefined(body.currency) ?? 'TRY',
           imageUrl,
           customNote: optionalString(body.customNote),
-          orderId: optionalString(body.orderId),
+          orderId: optionalString(body.orderId) ?? createPlaygroundOrderId(),
           fastPay: body.fastPay === 'on',
+          customListing: body.fastPay === 'on' ? false : true,
         });
 
         return buildPaymentResponse(payment);
@@ -180,7 +181,7 @@ function publicConfiguration() {
 function createCheckout(body) {
   const shopier = new Shopier({ credentialName: credentialNameFrom(body) });
   const amount = Number(body.amount || 10);
-  const platformOrderId = body.platformOrderId || `playground-${Date.now()}`;
+  const platformOrderId = body.platformOrderId || createPlaygroundOrderId();
   const checkout = shopier.createPayment({
     amount,
     currency: classicCurrency(body.currency),
@@ -197,6 +198,10 @@ function createCheckout(body) {
   });
 
   return renderClassicCheckoutPage(checkout, platformOrderId);
+}
+
+function createPlaygroundOrderId() {
+  return `playground-${Date.now()}`;
 }
 
 function classicCurrency(value) {
