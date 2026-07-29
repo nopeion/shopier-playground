@@ -7,7 +7,6 @@ import {
   ShopierOsbClient,
   ShopierPaymentFlow,
   SignatureValidationError,
-  resolvePatCredentials,
   verifyAndParseWebhook,
 } from '@nopeion/shopier';
 
@@ -18,7 +17,6 @@ const maxFormBodyBytes = 1_048_576;
 const checkoutPageTtlMs = 10 * 60 * 1000;
 const checkoutPages = new Map();
 const clientDirectory = resolve(process.cwd(), 'dist');
-const defaultCredentialValue = '__shopier_default__';
 
 const server = createServer(async (req, res) => {
   try {
@@ -26,11 +24,6 @@ const server = createServer(async (req, res) => {
 
     if (req.method === 'GET' && url.pathname === '/health') {
       sendJson(res, { ok: true });
-      return;
-    }
-
-    if (req.method === 'GET' && url.pathname === '/api/config') {
-      sendJson(res, publicConfiguration());
       return;
     }
 
@@ -51,7 +44,7 @@ const server = createServer(async (req, res) => {
         const imageUrl = resolvePaymentImageUrl(optionalString(body.imageUrl));
         const hostedCheckout = body.hostedCheckout === 'on' || body.fastPay === 'on';
         const flow = new ShopierPaymentFlow({
-          client: createApiClient(body),
+          client: createApiClient(),
           shopSlug: optionalString(body.shopSlug) ?? process.env.SHOPIER_SHOP_SLUG,
         });
         const payment = await flow.createPaymentLink({
@@ -73,7 +66,7 @@ const server = createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/api/orders/list') {
       await handleJsonAction(res, async () => {
         const body = await readFormBody(req);
-        return createApiClient(body).orders.list({
+        return createApiClient().orders.list({
           limit: numberOrUndefined(body.limit),
           page: numberOrUndefined(body.page),
           fulfillmentStatus: enumOrUndefined(body.fulfillmentStatus),
@@ -88,7 +81,7 @@ const server = createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/api/orders/get') {
       await handleJsonAction(res, async () => {
         const body = await readFormBody(req);
-        return createApiClient(body).orders.get(requiredString(body.orderId, 'orderId'));
+        return createApiClient().orders.get(requiredString(body.orderId, 'orderId'));
       });
       return;
     }
@@ -96,7 +89,7 @@ const server = createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/api/refunds/create') {
       await handleJsonAction(res, async () => {
         const body = await readFormBody(req);
-        return createApiClient(body).refunds.create({
+        return createApiClient().refunds.create({
           orderId: requiredString(body.orderId, 'orderId'),
           amount: requiredString(body.amount, 'amount'),
           note: optionalString(body.note),
@@ -127,7 +120,7 @@ const server = createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/api/osb/verify') {
       await handleJsonAction(res, async () => {
         const body = await readFormBody(req);
-        const client = new ShopierOsbClient({ credentialName: credentialNameFrom(body) });
+        const client = new ShopierOsbClient({});
         return client.handle({
           res: requiredString(body.res, 'res'),
           hash: requiredString(body.hash, 'hash'),
@@ -156,29 +149,12 @@ server.listen(port, () => {
   console.log(`Shopier playground: http://localhost:${port}`);
 });
 
-function publicConfiguration() {
-  return {
-    credentials: {
-      pat: credentialChoices('pat'),
-      osb: credentialChoices('osb'),
-    },
-  };
-}
-
 function createPlaygroundOrderId() {
   return `playground-${Date.now()}`;
 }
 
-function createApiClient(body) {
-  const credentialName = credentialNameFrom(body);
-  return credentialName
-    ? new ShopierApiClient(resolvePatCredentials({ credentialName }))
-    : new ShopierApiClient({});
-}
-
-function credentialNameFrom(body) {
-  const name = optionalString(body.credentialName);
-  return name === defaultCredentialValue ? undefined : name;
+function createApiClient() {
+  return new ShopierApiClient({});
 }
 
 async function handleJsonAction(res, action) {
@@ -337,86 +313,6 @@ function isLocalImageUrl(url) {
   return host === 'localhost' || host === '127.0.0.1' || host === '0.0.0.0' || host === '::1' ||
     host.startsWith('10.') || host.startsWith('192.168.') || /^172\.(1[6-9]|2\d|3[0-1])\./.test(host) ||
     host.startsWith('169.254.') || host.startsWith('fc') || host.startsWith('fd') || host.startsWith('fe80:') || host.endsWith('.local');
-}
-
-function credentialChoices(type) {
-  const named = namedCredentialValues(type);
-  const options = [];
-
-  if (hasDefaultCredential(type)) options.push({ value: defaultCredentialValue, label: 'Default' });
-  for (const value of named) options.push({ value, label: titleCredentialName(value) });
-
-  return { showSelector: named.length > 0, options };
-}
-
-function namedCredentialValues(type) {
-  if (type === 'pat') return namedPatCredentialValues();
-  if (type === 'osb') {
-    return namedPairCredentialValues([
-      [/^SHOPIER_OSB_(.+)_USERNAME$/, 'username'],
-      [/^SHOPIER_OSB_(.+)_PASSWORD$/, 'password'],
-    ], ['username', 'password']);
-  }
-  return [];
-}
-
-function namedPatCredentialValues() {
-  const names = new Set();
-  for (const [envName, value] of Object.entries(process.env)) {
-    if (!optionalString(value)) continue;
-    for (const pattern of [/^SHOPIER_PAT_(.+)$/, /^SHOPIER_(.+)_PAT$/, /^SHOPIER_(.+)_PERSONAL_ACCESS_TOKEN$/]) {
-      const match = envName.match(pattern);
-      if (match) names.add(credentialValueFromEnvName(match[1]));
-    }
-  }
-  return sortCredentialValues(names);
-}
-
-function namedPairCredentialValues(patterns, requiredFields) {
-  const fieldsByName = new Map();
-  for (const [envName, value] of Object.entries(process.env)) {
-    if (!optionalString(value)) continue;
-    for (const [pattern, field] of patterns) {
-      const match = envName.match(pattern);
-      if (!match) continue;
-      const name = credentialValueFromEnvName(match[1]);
-      const fields = fieldsByName.get(name) ?? new Set();
-      fields.add(field);
-      fieldsByName.set(name, fields);
-    }
-  }
-
-  const names = new Set();
-  for (const [name, fields] of fieldsByName.entries()) {
-    if (requiredFields.every((field) => fields.has(field))) names.add(name);
-  }
-  return sortCredentialValues(names);
-}
-
-function hasDefaultCredential(type) {
-  if (type === 'pat') {
-    return Boolean(optionalString(process.env.SHOPIER_PAT) || optionalString(process.env.SHOPIER_PERSONAL_ACCESS_TOKEN) || optionalString(process.env.SHOPIER_ACCESS_TOKEN));
-  }
-  if (type === 'osb') return Boolean(optionalString(process.env.SHOPIER_OSB_USERNAME) && optionalString(process.env.SHOPIER_OSB_PASSWORD));
-  return false;
-}
-
-function sortCredentialValues(names) {
-  return Array.from(names).sort((left, right) => credentialRank(left) - credentialRank(right) || left.localeCompare(right));
-}
-
-function credentialRank(value) {
-  if (value === 'primary') return 0;
-  if (value === 'secondary') return 1;
-  return 2;
-}
-
-function credentialValueFromEnvName(value) {
-  return value.toLowerCase().replace(/_+/g, '-');
-}
-
-function titleCredentialName(value) {
-  return value.split(/[-_]+/g).filter(Boolean).map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' ');
 }
 
 function optionalString(value) {

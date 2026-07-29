@@ -27,15 +27,6 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { cn } from '@/lib/utils';
 import '@/index.css';
 
-const DEFAULT_CREDENTIAL_VALUE = '__shopier_default__';
-
-const EMPTY_CONFIG = {
-  credentials: {
-    pat: { showSelector: false, options: [] },
-    osb: { showSelector: false, options: [] },
-  },
-};
-
 const navItems = [
   { value: 'payments', label: 'Payments', icon: CreditCard },
   { value: 'orders', label: 'Orders', icon: ListOrdered },
@@ -56,7 +47,6 @@ function createPlaygroundOrderId() {
 
 function App() {
   const [theme, setTheme] = useState(() => window.localStorage.getItem('shopier-playground-theme') ?? 'dark');
-  const [config, setConfig] = useState(EMPTY_CONFIG);
   const [activeTab, setActiveTab] = useState('payments');
   const [result, setResult] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -65,13 +55,6 @@ function App() {
     document.documentElement.classList.toggle('dark', theme === 'dark');
     window.localStorage.setItem('shopier-playground-theme', theme);
   }, [theme]);
-
-  useEffect(() => {
-    fetch('/api/config')
-      .then((response) => response.ok ? response.json() : Promise.reject(new Error('Configuration could not be loaded.')))
-      .then((payload) => setConfig(payload))
-      .catch(() => setConfig(EMPTY_CONFIG));
-  }, []);
 
   const resultLink = useMemo(() => {
     const data = result?.data;
@@ -145,16 +128,16 @@ function App() {
           </header>
 
           <TabsContent value="payments">
-            <PaymentsView config={config} onSubmit={submitJson} submitting={isSubmitting} />
+            <PaymentsView onSubmit={submitJson} submitting={isSubmitting} />
           </TabsContent>
           <TabsContent value="orders">
-            <OrdersView config={config} onSubmit={submitJson} submitting={isSubmitting} />
+            <OrdersView onSubmit={submitJson} submitting={isSubmitting} />
           </TabsContent>
           <TabsContent value="webhooks">
             <WebhooksView onSubmit={submitJson} submitting={isSubmitting} />
           </TabsContent>
           <TabsContent value="osb">
-            <OsbView config={config} onSubmit={submitJson} submitting={isSubmitting} />
+            <OsbView onSubmit={submitJson} submitting={isSubmitting} />
           </TabsContent>
         </main>
 
@@ -180,7 +163,7 @@ function ThemeButton({ theme, onToggle, className }) {
   );
 }
 
-function PaymentsView({ config, onSubmit, submitting }) {
+function PaymentsView({ onSubmit, submitting }) {
   const defaultOrderId = useMemo(createPlaygroundOrderId, []);
 
   return (
@@ -201,10 +184,9 @@ function PaymentsView({ config, onSubmit, submitting }) {
               <Field label="Title"><Input name="title" defaultValue="Shopier Playground Payment" required /></Field>
               <Field label="Order ID"><Input name="orderId" defaultValue={defaultOrderId} placeholder="Generated automatically" /></Field>
             </div>
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Amount"><Input name="amount" type="number" min="0.01" step="0.01" defaultValue="10.00" required /></Field>
               <CurrencyField />
-              <CredentialSelect config={config} type="pat" label="Access key" />
             </div>
             <Field label="Image URL"><Input name="imageUrl" type="url" placeholder="https://..." /></Field>
             <Field label="Note"><Input name="customNote" placeholder="Optional" /></Field>
@@ -224,7 +206,7 @@ function PaymentsView({ config, onSubmit, submitting }) {
   );
 }
 
-function OrdersView({ config, onSubmit, submitting }) {
+function OrdersView({ onSubmit, submitting }) {
   return (
     <div className="grid gap-5 xl:grid-cols-2">
       <Card>
@@ -235,7 +217,6 @@ function OrdersView({ config, onSubmit, submitting }) {
         <CardContent>
           <form className="grid gap-4" onSubmit={(event) => onSubmit(event, '/api/orders/list')}>
             <div className="grid gap-4 sm:grid-cols-2">
-              <CredentialSelect config={config} type="pat" label="Access key" />
               <Field label="Customer email"><Input name="customerEmail" type="email" placeholder="Optional" /></Field>
               <Field label="Product ID"><Input name="productId" placeholder="Optional" /></Field>
               <Field label="Page"><Input name="page" type="number" min="1" placeholder="1" /></Field>
@@ -255,10 +236,7 @@ function OrdersView({ config, onSubmit, submitting }) {
           </CardHeader>
           <CardContent>
             <form className="grid gap-4" onSubmit={(event) => onSubmit(event, '/api/orders/get')}>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <CredentialSelect config={config} type="pat" label="Access key" />
-                <Field label="Order ID"><Input name="orderId" required /></Field>
-              </div>
+              <Field label="Order ID"><Input name="orderId" required /></Field>
               <FormSubmit label="Get order" submitting={submitting} />
             </form>
           </CardContent>
@@ -272,7 +250,6 @@ function OrdersView({ config, onSubmit, submitting }) {
           <CardContent>
             <form className="grid gap-4" onSubmit={(event) => onSubmit(event, '/api/refunds/create')}>
               <div className="grid gap-4 sm:grid-cols-2">
-                <CredentialSelect config={config} type="pat" label="Access key" />
                 <Field label="Order ID"><Input name="orderId" required /></Field>
                 <Field label="Amount"><Input name="amount" type="number" min="0.01" step="0.01" required /></Field>
                 <Field label="Note"><Input name="note" placeholder="Optional" /></Field>
@@ -336,7 +313,7 @@ function WebhooksView({ onSubmit, submitting }) {
   );
 }
 
-function OsbView({ config, onSubmit, submitting }) {
+function OsbView({ onSubmit, submitting }) {
   return (
     <Card>
       <CardHeader>
@@ -350,10 +327,7 @@ function OsbView({ config, onSubmit, submitting }) {
       </CardHeader>
       <CardContent>
         <form className="grid gap-4" onSubmit={(event) => onSubmit(event, '/api/osb/verify')}>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <CredentialSelect config={config} type="osb" label="OSB key" />
-            <Field label="Hash"><Input name="hash" required /></Field>
-          </div>
+          <Field label="Hash"><Input name="hash" required /></Field>
           <Field label="res"><Textarea name="res" required /></Field>
           <FormSubmit label="Verify OSB" submitting={submitting} />
         </form>
@@ -439,23 +413,6 @@ function Field({ label, children, className }) {
       <Label>{label}</Label>
       {children}
     </div>
-  );
-}
-
-function CredentialSelect({ config, type, label }) {
-  const credential = config.credentials?.[type];
-  if (!credential?.showSelector || credential.options.length === 0) return null;
-
-  const defaultValue = credential.options[0].value;
-  return (
-    <Field label={label}>
-      <Select name="credentialName" defaultValue={defaultValue}>
-        <SelectTrigger><SelectValue /></SelectTrigger>
-        <SelectContent>
-          {credential.options.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
-        </SelectContent>
-      </Select>
-    </Field>
   );
 }
 

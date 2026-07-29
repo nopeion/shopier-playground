@@ -37,19 +37,7 @@ SHOPIER_SHOP_SLUG=your-shopier-shop-slug
 SHOPIER_PLAYGROUND_IMAGE_URL=https://cdn.example.com/product.png
 ```
 
-Named PAT and OSB credential sets are also supported:
-
-```env
-SHOPIER_PAT_PRIMARY=...
-SHOPIER_PAT_SECONDARY=...
-
-SHOPIER_OSB_PRIMARY_USERNAME=...
-SHOPIER_OSB_PRIMARY_PASSWORD=...
-SHOPIER_OSB_SECONDARY_USERNAME=...
-SHOPIER_OSB_SECONDARY_PASSWORD=...
-```
-
-Configured names appear in the playground credential selectors.
+The playground always uses these default variables — there is no per-request credential picker. If you need to test against more than one Shopier account, edit `.env` and restart the dev server. (The SDK itself still supports named credential sets for multi-account apps via `resolvePatCredentials({ credentialName })` and `resolveOsbCredentials({ credentialName })`; the playground just doesn't expose a selector for it.)
 
 ## What It Tests
 
