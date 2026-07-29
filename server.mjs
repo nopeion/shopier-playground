@@ -7,6 +7,7 @@ import {
   ShopierOsbClient,
   ShopierPaymentFlow,
   SignatureValidationError,
+  createIdempotencyKey,
   verifyAndParseWebhook,
 } from '@nopeion/shopier';
 
@@ -129,6 +130,11 @@ const server = createServer(async (req, res) => {
       return;
     }
 
+    if (req.method === 'POST' && url.pathname === '/api/retry/demo') {
+      await handleJsonAction(res, async () => runRetryDemo(await readFormBody(req)));
+      return;
+    }
+
     if (req.method === 'GET') {
       sendClientFile(res, url.pathname);
       return;
@@ -155,6 +161,86 @@ function createPlaygroundOrderId() {
 
 function createApiClient() {
   return new ShopierApiClient({});
+}
+
+/**
+ * Drives the SDK's real retry engine against a fake fetch that fails a fixed
+ * number of times before succeeding, so the demo needs no Shopier account and
+ * costs no API quota. onRetry is the same hook a real integration would use
+ * for logging; we just collect its calls to show them in the UI.
+ */
+async function runRetryDemo(body) {
+  const method = body.method === 'POST' ? 'POST' : 'GET';
+  const failStatus = ['503', '429', '500', 'network'].includes(body.failStatus) ? body.failStatus : '503';
+  const failTimes = clampInt(numberOrUndefined(body.failTimes) ?? 2, 0, 5);
+  const withIdempotencyKey = body.idempotencyKey === 'on';
+  const sendRetryAfter = body.sendRetryAfter === 'on';
+
+  const attempts = [];
+  const startedAt = Date.now();
+  const client = new ShopierApiClient({
+    personalAccessToken: 'demo-token',
+    fetch: createFlakyFetch({ failTimes, failStatus, sendRetryAfter }),
+    retry: {
+      baseDelayMs: 300,
+      maxDelayMs: 4000,
+      onRetry: (context) => {
+        attempts.push({
+          attempt: context.attempt,
+          reason: context.reason,
+          status: context.status ?? null,
+          delayMs: Math.round(context.delayMs),
+        });
+      },
+    },
+  });
+
+  const requestOptions = { method };
+  if (withIdempotencyKey && method === 'POST') {
+    requestOptions.idempotencyKey = createIdempotencyKey();
+  }
+
+  try {
+    await client.request('/demo/retry', requestOptions);
+    return { outcome: 'succeeded', attempts, totalAttempts: attempts.length + 1, elapsedMs: Date.now() - startedAt };
+  } catch (error) {
+    const details = typeof error?.toSafeJSON === 'function' ? error.toSafeJSON() : undefined;
+    return {
+      outcome: 'failed',
+      attempts,
+      totalAttempts: attempts.length + 1,
+      elapsedMs: Date.now() - startedAt,
+      error: details ?? { message: safeMessage(error) },
+    };
+  }
+}
+
+function createFlakyFetch({ failTimes, failStatus, sendRetryAfter }) {
+  let calls = 0;
+
+  return async function flakyFetch() {
+    calls += 1;
+
+    if (calls <= failTimes) {
+      if (failStatus === 'network') {
+        throw new TypeError('simulated network failure');
+      }
+
+      const status = Number(failStatus);
+      const headers = { 'content-type': 'application/json' };
+      if (status === 429 && sendRetryAfter) headers['retry-after'] = '1';
+      return new Response(JSON.stringify({ message: `simulated ${status}` }), { status, headers });
+    }
+
+    return new Response(JSON.stringify({ ok: true, attempt: calls }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
+  };
+}
+
+function clampInt(value, min, max) {
+  return Math.min(max, Math.max(min, Math.trunc(value)));
 }
 
 async function handleJsonAction(res, action) {

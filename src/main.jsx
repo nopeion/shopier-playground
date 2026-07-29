@@ -10,6 +10,7 @@ import {
   ListOrdered,
   LoaderCircle,
   Moon,
+  RefreshCw,
   Send,
   ShieldCheck,
   Sun,
@@ -32,6 +33,7 @@ const navItems = [
   { value: 'orders', label: 'Orders', icon: ListOrdered },
   { value: 'webhooks', label: 'Webhooks', icon: Webhook },
   { value: 'osb', label: 'OSB', icon: ShieldCheck },
+  { value: 'retry', label: 'Retry', icon: RefreshCw },
 ];
 
 const tabTitles = {
@@ -39,6 +41,7 @@ const tabTitles = {
   orders: 'Orders',
   webhooks: 'Webhooks',
   osb: 'OSB',
+  retry: 'Retry',
 };
 
 function createPlaygroundOrderId() {
@@ -102,7 +105,7 @@ function App() {
               <ThemeButton theme={theme} onToggle={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className="lg:hidden" />
             </div>
 
-            <TabsList className="mt-5 grid grid-cols-4 gap-1 overflow-x-auto rounded-none bg-transparent p-0 lg:grid-cols-1 lg:gap-1">
+            <TabsList className="mt-5 grid grid-cols-5 gap-1 overflow-x-auto rounded-none bg-transparent p-0 lg:grid-cols-1 lg:gap-1">
               {navItems.map(({ value, label, icon: Icon }) => (
                 <TabsTrigger
                   key={value}
@@ -138,6 +141,9 @@ function App() {
           </TabsContent>
           <TabsContent value="osb">
             <OsbView onSubmit={submitJson} submitting={isSubmitting} />
+          </TabsContent>
+          <TabsContent value="retry">
+            <RetryView onSubmit={submitJson} submitting={isSubmitting} />
           </TabsContent>
         </main>
 
@@ -330,6 +336,68 @@ function OsbView({ onSubmit, submitting }) {
           <Field label="Hash"><Input name="hash" required /></Field>
           <Field label="res"><Textarea name="res" required /></Field>
           <FormSubmit label="Verify OSB" submitting={submitting} />
+        </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+function RetryView({ onSubmit, submitting }) {
+  return (
+    <Card>
+      <CardHeader>
+        <div className="flex items-start gap-3">
+          <div className="grid size-8 place-items-center rounded-md bg-primary/12 text-primary"><RefreshCw className="size-4" /></div>
+          <div>
+            <CardTitle>Retry Demo</CardTitle>
+            <CardDescription className="mt-1">Watch the SDK's retry and backoff logic without a Shopier account.</CardDescription>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className="mb-5 flex gap-3 rounded-md border border-border bg-muted/45 p-3 text-sm text-muted-foreground">
+          <Send className="mt-0.5 size-4 shrink-0 text-primary" />
+          <p>This runs the real client against a fake response that fails a set number of times before succeeding. Nothing is sent to Shopier. Watch the result panel for the attempt-by-attempt log.</p>
+        </div>
+        <form className="grid gap-4" onSubmit={(event) => onSubmit(event, '/api/retry/demo')}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Method">
+              <Select name="method" defaultValue="GET">
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="GET">GET (retried by default)</SelectItem>
+                  <SelectItem value="POST">POST (retried only if safe)</SelectItem>
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field label="Simulated failure">
+              <Select name="failStatus" defaultValue="503">
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="503">503 Service Unavailable</SelectItem>
+                  <SelectItem value="500">500 Internal Server Error</SelectItem>
+                  <SelectItem value="429">429 Too Many Requests</SelectItem>
+                  <SelectItem value="network">Network error</SelectItem>
+                </SelectContent>
+              </Select>
+            </Field>
+            <Field label="Failures before success"><Input name="failTimes" type="number" min="0" max="5" defaultValue="2" /></Field>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 border-t border-border pt-4">
+            <div className="inline-flex w-fit items-center gap-2">
+              <Label htmlFor="retryIdempotencyKey" className="cursor-pointer">Idempotency key</Label>
+              <Switch id="retryIdempotencyKey" name="idempotencyKey" className="shrink-0" />
+            </div>
+            <div className="inline-flex w-fit items-center gap-2">
+              <Label htmlFor="retrySendRetryAfter" className="cursor-pointer">Send Retry-After: 1s</Label>
+              <Switch id="retrySendRetryAfter" name="sendRetryAfter" className="shrink-0" />
+            </div>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            POST is not retried unless "Idempotency key" is on, because a POST that failed may already have been
+            applied. "Retry-After" only matters for a 429 response, and overrides the client's own backoff timing.
+          </p>
+          <FormSubmit label="Run demo" submitting={submitting} />
         </form>
       </CardContent>
     </Card>
