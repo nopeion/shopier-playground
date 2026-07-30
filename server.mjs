@@ -17,6 +17,8 @@ const maxFormBodyBytes = 1_048_576;
 const checkoutPageTtlMs = 10 * 60 * 1000;
 const checkoutPages = new Map();
 const clientDirectory = resolve(process.cwd(), 'dist');
+const receivedWebhooks = [];
+const maxReceivedWebhooks = 20;
 
 const server = createServer(async (req, res) => {
   try {
@@ -24,6 +26,36 @@ const server = createServer(async (req, res) => {
 
     if (req.method === 'GET' && url.pathname === '/health') {
       sendJson(res, { ok: true });
+      return;
+    }
+
+    // Real webhook receiver: this is the URL you register with Shopier
+    // (client.webhooks.create / an ngrok tunnel to this server). Verifies
+    // the signature on the raw, untouched body and logs the result so you
+    // can watch it land without needing the "Verify Webhook" paste-in form.
+    if (req.method === 'POST' && url.pathname === '/webhook') {
+      const rawBody = await readRawBody(req);
+      const receivedAt = new Date().toISOString();
+
+      try {
+        const event = verifyAndParseWebhook({
+          body: rawBody,
+          headers: req.headers,
+          webhookToken: process.env.SHOPIER_WEBHOOK_TOKEN,
+        });
+        recordReceivedWebhook({ receivedAt, ok: true, type: event.type, data: event.data, headers: event.headers });
+        console.log(`[webhook] verified ${event.type} at ${receivedAt}`);
+        sendJson(res, { ok: true });
+      } catch (error) {
+        recordReceivedWebhook({ receivedAt, ok: false, error: safeMessage(error), rawBody });
+        console.log(`[webhook] FAILED verification at ${receivedAt}: ${safeMessage(error)}`);
+        sendJson(res, { ok: false, error: safeMessage(error) }, 400);
+      }
+      return;
+    }
+
+    if (req.method === 'GET' && url.pathname === '/api/webhooks/received') {
+      sendJson(res, { ok: true, data: receivedWebhooks });
       return;
     }
 
@@ -418,6 +450,26 @@ async function readFormBody(req) {
   }
 
   return Object.fromEntries(new URLSearchParams(Buffer.concat(chunks).toString('utf8')).entries());
+}
+
+async function readRawBody(req) {
+  const chunks = [];
+  let size = 0;
+
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > maxFormBodyBytes) {
+      throw new Error('Request body is too large.');
+    }
+    chunks.push(chunk);
+  }
+
+  return Buffer.concat(chunks).toString('utf8');
+}
+
+function recordReceivedWebhook(entry) {
+  receivedWebhooks.unshift(entry);
+  receivedWebhooks.length = Math.min(receivedWebhooks.length, maxReceivedWebhooks);
 }
 
 function loadEnvFile() {
