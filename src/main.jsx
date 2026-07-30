@@ -537,10 +537,14 @@ function RetryView({ onSubmit, submitting }) {
             </Field>
             <Field label="Failures before success"><Input name="failTimes" type="number" min="0" max="5" defaultValue="2" /></Field>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 border-t border-border pt-4">
+          <div className="grid gap-4 sm:grid-cols-3 border-t border-border pt-4">
             <div className="inline-flex w-fit items-center gap-2">
-              <Label htmlFor="retryIdempotencyKey" className="cursor-pointer">Idempotency key</Label>
-              <Switch id="retryIdempotencyKey" name="idempotencyKey" className="shrink-0" />
+              <Label htmlFor="retryForceRetry" className="cursor-pointer">Force retry POST</Label>
+              <Switch id="retryForceRetry" name="forceRetry" className="shrink-0" />
+            </div>
+            <div className="inline-flex w-fit items-center gap-2">
+              <Label htmlFor="retrySendIdempotencyKey" className="cursor-pointer">Send Idempotency-Key</Label>
+              <Switch id="retrySendIdempotencyKey" name="sendIdempotencyKey" className="shrink-0" />
             </div>
             <div className="inline-flex w-fit items-center gap-2">
               <Label htmlFor="retrySendRetryAfter" className="cursor-pointer">Send Retry-After: 1s</Label>
@@ -548,8 +552,10 @@ function RetryView({ onSubmit, submitting }) {
             </div>
           </div>
           <p className="text-xs text-muted-foreground">
-            POST is not retried unless "Idempotency key" is on, because a POST that failed may already have been
-            applied. "Retry-After" only matters for a 429 response, and overrides the client's own backoff timing.
+            POST is retried only when "Force retry POST" is on (<code>retry.retryNonIdempotent</code>) — only flip this for an
+            endpoint you know is safe to repeat. "Send Idempotency-Key" sends the header for demonstration, but verified live
+            against Shopier's API: it does <strong>not</strong> make a repeat safe or change retry behaviour here — Shopier did
+            not deduplicate on it. "Retry-After" only matters for a 429 response, and overrides the client's own backoff timing.
           </p>
           <FormSubmit label="Run demo" submitting={submitting} />
         </form>

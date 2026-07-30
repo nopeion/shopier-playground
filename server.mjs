@@ -282,7 +282,11 @@ async function runRetryDemo(body) {
   const method = body.method === 'POST' ? 'POST' : 'GET';
   const failStatus = ['503', '429', '500', 'network'].includes(body.failStatus) ? body.failStatus : '503';
   const failTimes = clampInt(numberOrUndefined(body.failTimes) ?? 2, 0, 5);
-  const withIdempotencyKey = body.idempotencyKey === 'on';
+  // Verified live against Shopier's API: identical Idempotency-Key headers
+  // did not stop it from creating two separate products. That header alone
+  // does NOT make a POST retry-safe - only retryNonIdempotent controls that.
+  const forceRetry = body.forceRetry === 'on';
+  const sendIdempotencyKey = body.sendIdempotencyKey === 'on';
   const sendRetryAfter = body.sendRetryAfter === 'on';
 
   const attempts = [];
@@ -293,6 +297,7 @@ async function runRetryDemo(body) {
     retry: {
       baseDelayMs: 300,
       maxDelayMs: 4000,
+      retryNonIdempotent: forceRetry,
       onRetry: (context) => {
         attempts.push({
           attempt: context.attempt,
@@ -305,11 +310,11 @@ async function runRetryDemo(body) {
   });
 
   const requestOptions = { method };
-  if (withIdempotencyKey && method === 'POST') {
+  if (sendIdempotencyKey && method === 'POST') {
     // Generated locally rather than imported from @nopeion/shopier's own
     // createIdempotencyKey(), so this route keeps working against whatever
-    // version of the SDK is installed, including before retry/idempotency
-    // support has shipped.
+    // version of the SDK is installed, including before retry support
+    // shipped. Sent for demonstration only - it has no effect on retries.
     requestOptions.idempotencyKey = randomUUID();
   }
 
