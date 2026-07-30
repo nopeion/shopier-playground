@@ -52,6 +52,20 @@ function createPlaygroundOrderId() {
   return `playground-${Date.now()}`;
 }
 
+function toDateInputValue(date) {
+  return date.toISOString().slice(0, 10);
+}
+
+// Shopier's order list returns an empty array (not an error) when no date
+// range is given, rather than defaulting to "all time". Default to a wide
+// range so a first click on "List orders" actually shows something.
+function defaultOrderDateRange() {
+  const end = new Date();
+  const start = new Date(end);
+  start.setDate(start.getDate() - 365);
+  return { start: toDateInputValue(start), end: toDateInputValue(end) };
+}
+
 function App() {
   const [theme, setTheme] = useState(() => window.localStorage.getItem('shopier-playground-theme') ?? 'dark');
   const [activeTab, setActiveTab] = useState('payments');
@@ -220,6 +234,8 @@ function PaymentsView({ onSubmit, submitting }) {
 }
 
 function OrdersView({ onSubmit, submitting }) {
+  const defaultRange = useMemo(defaultOrderDateRange, []);
+
   return (
     <div className="grid gap-5 xl:grid-cols-2">
       <Card>
@@ -229,7 +245,13 @@ function OrdersView({ onSubmit, submitting }) {
         </CardHeader>
         <CardContent>
           <form className="grid gap-4" onSubmit={(event) => onSubmit(event, '/api/orders/list')}>
+            <div className="mb-1 flex gap-3 rounded-md border border-border bg-muted/45 p-3 text-xs text-muted-foreground">
+              <Send className="mt-0.5 size-4 shrink-0 text-primary" />
+              <p>Shopier returns an empty list, not an error, when no date range is given. These default to the last year so the first search finds something.</p>
+            </div>
             <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Date start"><Input name="dateStart" type="date" defaultValue={defaultRange.start} /></Field>
+              <Field label="Date end"><Input name="dateEnd" type="date" defaultValue={defaultRange.end} /></Field>
               <Field label="Customer email"><Input name="customerEmail" type="email" placeholder="Optional" /></Field>
               <Field label="Product ID"><Input name="productId" placeholder="Optional" /></Field>
               <Field label="Page"><Input name="page" type="number" min="1" placeholder="1" /></Field>

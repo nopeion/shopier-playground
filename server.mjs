@@ -73,6 +73,11 @@ const server = createServer(async (req, res) => {
           refundType: enumOrUndefined(body.refundType),
           customerEmail: optionalString(body.customerEmail),
           productId: optionalString(body.productId),
+          // Shopier returns an empty list (not an error) when these are
+          // omitted, rather than defaulting to "all time" - so this route
+          // must always send a range.
+          dateStart: toShopierDateTime(optionalString(body.dateStart), 'start'),
+          dateEnd: toShopierDateTime(optionalString(body.dateEnd), 'end'),
         });
       });
       return;
@@ -485,6 +490,19 @@ function requiredString(value, name) {
   const resolved = optionalString(value);
   if (!resolved) throw new Error(`${name} is required`);
   return resolved;
+}
+
+/**
+ * Shopier requires dateStart/dateEnd as YYYY-MM-DDTHH:mm:ssZ; an HTML date
+ * input gives YYYY-MM-DD. Anchor dateStart to the start of that day and
+ * dateEnd to the end of it, so the picked day is fully included.
+ */
+function toShopierDateTime(dateOnly, edge) {
+  if (!dateOnly) return undefined;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dateOnly)) {
+    return `${dateOnly}T${edge === 'end' ? '23:59:59' : '00:00:00'}Z`;
+  }
+  return dateOnly;
 }
 
 function numberOrUndefined(value) {
