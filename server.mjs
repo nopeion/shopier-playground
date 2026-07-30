@@ -7,7 +7,6 @@ import {
   ShopierOsbClient,
   ShopierPaymentFlow,
   SignatureValidationError,
-  createIdempotencyKey,
   verifyAndParseWebhook,
 } from '@nopeion/shopier';
 
@@ -95,6 +94,79 @@ const server = createServer(async (req, res) => {
           amount: requiredString(body.amount, 'amount'),
           note: optionalString(body.note),
         });
+      });
+      return;
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/products/list') {
+      await handleJsonAction(res, async () => {
+        const body = await readFormBody(req);
+        return createApiClient().products.list({
+          limit: numberOrUndefined(body.limit),
+          page: numberOrUndefined(body.page),
+          productType: enumOrUndefined(body.productType),
+          stockStatus: enumOrUndefined(body.stockStatus),
+        });
+      });
+      return;
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/products/create') {
+      await handleJsonAction(res, async () => {
+        const body = await readFormBody(req);
+        return createApiClient().products.create({
+          title: requiredString(body.title, 'title'),
+          type: requiredString(body.type, 'type'),
+          shippingPayer: requiredString(body.shippingPayer, 'shippingPayer'),
+          priceData: {
+            currency: enumOrUndefined(body.currency) ?? 'TRY',
+            price: requiredString(body.price, 'price'),
+          },
+          media: [{ type: 'image', url: resolvePaymentImageUrl(optionalString(body.imageUrl)), placement: 1 }],
+          stockQuantity: numberOrUndefined(body.stockQuantity),
+        });
+      });
+      return;
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/products/get') {
+      await handleJsonAction(res, async () => {
+        const body = await readFormBody(req);
+        return createApiClient().products.get(requiredString(body.productId, 'productId'));
+      });
+      return;
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/products/delete') {
+      await handleJsonAction(res, async () => {
+        const body = await readFormBody(req);
+        await createApiClient().products.delete(requiredString(body.productId, 'productId'));
+        return { deleted: true };
+      });
+      return;
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/categories/list') {
+      await handleJsonAction(res, async () => createApiClient().categories.list());
+      return;
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/categories/create') {
+      await handleJsonAction(res, async () => {
+        const body = await readFormBody(req);
+        return createApiClient().categories.create({
+          title: requiredString(body.title, 'title'),
+          placement: numberOrUndefined(body.placement),
+        });
+      });
+      return;
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/categories/delete') {
+      await handleJsonAction(res, async () => {
+        const body = await readFormBody(req);
+        await createApiClient().categories.delete(requiredString(body.categoryId, 'categoryId'));
+        return { deleted: true };
       });
       return;
     }
@@ -197,7 +269,11 @@ async function runRetryDemo(body) {
 
   const requestOptions = { method };
   if (withIdempotencyKey && method === 'POST') {
-    requestOptions.idempotencyKey = createIdempotencyKey();
+    // Generated locally rather than imported from @nopeion/shopier's own
+    // createIdempotencyKey(), so this route keeps working against whatever
+    // version of the SDK is installed, including before retry/idempotency
+    // support has shipped.
+    requestOptions.idempotencyKey = randomUUID();
   }
 
   try {
@@ -419,7 +495,8 @@ function numberOrUndefined(value) {
 }
 
 function enumOrUndefined(value) {
-  return optionalString(value);
+  const resolved = optionalString(value);
+  return resolved === '__any__' ? undefined : resolved;
 }
 
 function safeMessage(error) {

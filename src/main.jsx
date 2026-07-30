@@ -10,7 +10,9 @@ import {
   ListOrdered,
   LoaderCircle,
   Moon,
+  Package,
   RefreshCw,
+  Trash2,
   Send,
   ShieldCheck,
   Sun,
@@ -31,6 +33,7 @@ import '@/index.css';
 const navItems = [
   { value: 'payments', label: 'Payments', icon: CreditCard },
   { value: 'orders', label: 'Orders', icon: ListOrdered },
+  { value: 'catalog', label: 'Catalog', icon: Package },
   { value: 'webhooks', label: 'Webhooks', icon: Webhook },
   { value: 'osb', label: 'OSB', icon: ShieldCheck },
   { value: 'retry', label: 'Retry', icon: RefreshCw },
@@ -39,6 +42,7 @@ const navItems = [
 const tabTitles = {
   payments: 'Payments',
   orders: 'Orders',
+  catalog: 'Catalog',
   webhooks: 'Webhooks',
   osb: 'OSB',
   retry: 'Retry',
@@ -105,7 +109,7 @@ function App() {
               <ThemeButton theme={theme} onToggle={() => setTheme(theme === 'dark' ? 'light' : 'dark')} className="lg:hidden" />
             </div>
 
-            <TabsList className="mt-5 grid grid-cols-5 gap-1 overflow-x-auto rounded-none bg-transparent p-0 lg:grid-cols-1 lg:gap-1">
+            <TabsList className="mt-5 grid grid-cols-6 gap-1 overflow-x-auto rounded-none bg-transparent p-0 lg:grid-cols-1 lg:gap-1">
               {navItems.map(({ value, label, icon: Icon }) => (
                 <TabsTrigger
                   key={value}
@@ -135,6 +139,9 @@ function App() {
           </TabsContent>
           <TabsContent value="orders">
             <OrdersView onSubmit={submitJson} submitting={isSubmitting} />
+          </TabsContent>
+          <TabsContent value="catalog">
+            <CatalogView onSubmit={submitJson} submitting={isSubmitting} />
           </TabsContent>
           <TabsContent value="webhooks">
             <WebhooksView onSubmit={submitJson} submitting={isSubmitting} />
@@ -261,6 +268,131 @@ function OrdersView({ onSubmit, submitting }) {
                 <Field label="Note"><Input name="note" placeholder="Optional" /></Field>
               </div>
               <FormSubmit label="Create refund" submitting={submitting} />
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+function CatalogView({ onSubmit, submitting }) {
+  return (
+    <div className="grid gap-5 xl:grid-cols-2">
+      <div className="grid gap-5">
+        <Card>
+          <CardHeader>
+            <CardTitle>Product List</CardTitle>
+            <CardDescription>Find products with optional filters.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form className="grid gap-4" onSubmit={(event) => onSubmit(event, '/api/products/list')}>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Product type">
+                  <Select name="productType" defaultValue="__any__">
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__any__">Any</SelectItem>
+                      <SelectItem value="physical">Physical</SelectItem>
+                      <SelectItem value="digital">Digital</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </Field>
+                <Field label="Stock status">
+                  <Select name="stockStatus" defaultValue="__any__">
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__any__">Any</SelectItem>
+                      <SelectItem value="inStock">In stock</SelectItem>
+                      <SelectItem value="outOfStock">Out of stock</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </Field>
+                <Field label="Page"><Input name="page" type="number" min="1" placeholder="1" /></Field>
+                <Field label="Limit"><Input name="limit" type="number" min="1" max="100" placeholder="20" /></Field>
+              </div>
+              <FormSubmit label="List products" submitting={submitting} />
+            </form>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Create Product</CardTitle>
+            <CardDescription>Create a Shopier product directly (no checkout).</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form className="grid gap-4" onSubmit={(event) => onSubmit(event, '/api/products/create')}>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Title"><Input name="title" defaultValue="Playground Product" required /></Field>
+                <Field label="Type">
+                  <Select name="type" defaultValue="digital">
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="digital">Digital</SelectItem>
+                      <SelectItem value="physical">Physical</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </Field>
+                <Field label="Price"><Input name="price" type="number" min="0.01" step="0.01" defaultValue="10.00" required /></Field>
+                <CurrencyField />
+                <Field label="Shipping payer">
+                  <Select name="shippingPayer" defaultValue="sellerPays">
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="sellerPays">Seller pays</SelectItem>
+                      <SelectItem value="buyerPays">Buyer pays</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </Field>
+                <Field label="Stock quantity"><Input name="stockQuantity" type="number" min="0" placeholder="Optional" /></Field>
+              </div>
+              <Field label="Image URL"><Input name="imageUrl" type="url" placeholder="https://... (uses .env default when empty)" /></Field>
+              <FormSubmit label="Create product" submitting={submitting} />
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid gap-5">
+        <Card>
+          <CardHeader>
+            <CardTitle>Product Details / Delete</CardTitle>
+            <CardDescription>Look up or permanently remove a product.</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4">
+            <form className="grid gap-4" onSubmit={(event) => onSubmit(event, '/api/products/get')}>
+              <Field label="Product ID"><Input name="productId" required /></Field>
+              <FormSubmit label="Get product" submitting={submitting} />
+            </form>
+            <form className="grid gap-2 border-t border-border pt-4" onSubmit={(event) => onSubmit(event, '/api/products/delete')}>
+              <Field label="Product ID"><Input name="productId" required /></Field>
+              <p className="text-xs text-muted-foreground">Deletes the product on Shopier immediately. This cannot be undone.</p>
+              <DeleteSubmit label="Delete product" submitting={submitting} />
+            </form>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Categories</CardTitle>
+            <CardDescription>List, create, and delete product categories.</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4">
+            <form onSubmit={(event) => onSubmit(event, '/api/categories/list')}>
+              <FormSubmit label="List categories" submitting={submitting} />
+            </form>
+            <form className="grid gap-4 border-t border-border pt-4" onSubmit={(event) => onSubmit(event, '/api/categories/create')}>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Title"><Input name="title" required /></Field>
+                <Field label="Placement"><Input name="placement" type="number" min="0" placeholder="Optional" /></Field>
+              </div>
+              <FormSubmit label="Create category" submitting={submitting} />
+            </form>
+            <form className="grid gap-2 border-t border-border pt-4" onSubmit={(event) => onSubmit(event, '/api/categories/delete')}>
+              <Field label="Category ID"><Input name="categoryId" required /></Field>
+              <p className="text-xs text-muted-foreground">Deletes the category on Shopier immediately. This cannot be undone.</p>
+              <DeleteSubmit label="Delete category" submitting={submitting} />
             </form>
           </CardContent>
         </Card>
@@ -503,6 +635,15 @@ function FormSubmit({ label, submitting = false }) {
   return (
     <Button type="submit" disabled={submitting} className="w-full sm:w-auto">
       {submitting ? <LoaderCircle className="size-4 animate-spin" /> : <Box className="size-4" />}
+      {submitting ? 'Working...' : label}
+    </Button>
+  );
+}
+
+function DeleteSubmit({ label, submitting = false }) {
+  return (
+    <Button type="submit" variant="destructive" disabled={submitting} className="w-full sm:w-auto">
+      {submitting ? <LoaderCircle className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
       {submitting ? 'Working...' : label}
     </Button>
   );
